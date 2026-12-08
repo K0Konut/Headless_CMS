@@ -121,18 +121,17 @@ Maquette : `06-maquettes/refonte-analytics.html` (captures `analytics.png`, `ana
 ```
 Analytics                              [30 derniers jours ▾] [Exporter en CSV]
 Comparé aux 30 jours précédents (14 sept. – 13 oct.)
-┌ ■ Vues ─────────┐ ┌ ■ CV téléchargés ┐ ┌ Taux de conversion ┐
-│ 1 163           │ │ 36               │ │ 3,1 %              │
-│ ↑ +15 % 1 012 avant │ ↑ +33 % 27 avant │ │ ↑ +0,4 pt 2,7 % avant │
-└─────────────────┘ └──────────────────┘ └────────────────────┘
-┌ ● 12 vues ces 30 dernières minutes · Dernier événement à 14:02 … [Voir le flux ▾] ⏸ ┐
-┌ Par jour ─────────────────────────────────────────── [Voir en tableau] ┐
-│ Vues            ╱╲  96 · 29 oct.                                       │
-│ 100 ┼──────────╱──╲──────────────────────────────                      │
-│   0 ┼─╱╲_╱╲___╱    ╲__╱╲___╱╲_                                         │
-│ CV téléchargés  ▮ ▮  ▮▮▮    ▮ ▮▮                                       │
-│        19 oct.      26 oct.      2 nov.      9 nov.                    │
-└────────────────────────────────────────────────────────────────────────┘
+┌ ■ Vues ────────┐ ┌ ■ CV téléchargés ┐ ┌ Taux de conversion ┐ ┌ ● Temps réel ⏸ ┐
+│ 1 163          │ │ 36               │ │ 3,1 %              │ │ 12             │
+│ ↑ +15 % 1 012 avant ↑ +33 % 27 avant │ ↑ +0,4 pt 2,7 % avant │ vues sur les 30│
+└────────────────┘ └──────────────────┘ └────────────────────┘ │ dernières min. │
+┌ Par jour ─────────────────────────────── [Voir en tableau] ┐ ├────────────────┤
+│ Vues            ╱╲  96 · 29 oct.                           │ │ /projets/cms   │
+│ 100 ┼──────────╱──╲─────────────────────                   │ │ 14:02 ■ Vue    │
+│   0 ┼─╱╲_╱╲___╱    ╲__╱╲___╱╲_                             │ │ /fr            │
+│ CV téléchargés  ▮ ▮  ▮▮▮    ▮ ▮▮                           │ │ 13:58 ■ CV     │
+│        19 oct.      26 oct.      2 nov.                    │ │ … défile       │
+└────────────────────────────────────────────────────────────┘ └────────────────┘
 ┌ Pages · 34 pages vues ── Vues↓ CV  Taux ┐ ┌ Provenances ──── Vues Part ┐
 │ /fr                       412   4   1 % │ │ LinkedIn          486  41 % │
 │ ━━━━━━━━━━━━━━━━━━━━━                   │ │ ━━━━━━━━━━━━━              │
@@ -145,7 +144,8 @@ Comparé aux 30 jours précédents (14 sept. – 13 oct.)
 - **Période** : 7 derniers jours, 30 derniers jours (valeur par défaut), 6 mois, ou personnalisée. Le calendrier ne propose que les 6 derniers mois, puisque rien n'est conservé au-delà.
 - **Comparaison** : la période est comparée à celle qui la précède, de même durée (« Comparé aux 30 jours précédents (14 sept. – 13 oct.) »). Si cette période précédente commence avant les 6 mois conservés (par exemple pour « 6 mois »), il n'y a ni phrase ni évolution.
 - **Tuiles** : vues, CV téléchargés, taux de conversion (CV ÷ vues) sur la période, chacune avec son évolution : flèche, signe et pourcentage (en points pour le taux), puis la valeur d'avant (« 1 012 avant »). La hausse est en vert, la baisse en rouge ; la flèche et le signe portent le sens sans la couleur. Sans valeur d'avant (0), pas de pourcentage, seulement « 0 avant ».
-- **Temps réel** : une ligne sous les tuiles, avec le nombre de vues des 30 dernières minutes et le dernier événement. « Voir le flux » déplie les 20 derniers événements. Comme il n'existe pas d'identifiant de visiteur, on affiche des **événements**, jamais des « visiteurs actifs ». Un bouton pause arrête la mise à jour automatique (WCAG 2.2.2), et le flux n'est pas annoncé par les lecteurs d'écran pour ne pas les saturer. Sous 768 px, le dernier événement est masqué.
+- **Disposition en bento** (à partir de 1280 px) : tuiles et courbe sur trois colonnes, temps réel dans la quatrième, à la hauteur des deux ; pages et provenances se partagent la rangée suivante. En dessous, les blocs s'empilent.
+- **Temps réel** : une case avec le nombre de vues des 30 dernières minutes, puis les 20 derniers événements (chemin, heure et type), toujours visibles ; la liste défile dans la case. Comme il n'existe pas d'identifiant de visiteur, on affiche des **événements**, jamais des « visiteurs actifs ». Un bouton pause arrête la mise à jour automatique (WCAG 2.2.2), et le flux n'est pas annoncé par les lecteurs d'écran pour ne pas les saturer.
 - **Par jour** : les vues en courbe (axe gradué, pic indiqué), les CV en barres juste en dessous, sur les mêmes dates. Deux graphiques et non un seul à deux axes : les échelles sont trop différentes. Un curseur commun, à la souris ou aux flèches du clavier, donne le jour, les vues, les CV et le taux. Le bouton « Voir en tableau » affiche les mêmes données en tableau, comme alternative accessible.
 - **Pages** : les 10 pages les plus vues, puis « Afficher les N pages ». Vues, téléchargements du CV et taux par page, triables, avec les vues décroissantes par défaut ; une barre fine sous le chemin donne l'ordre de grandeur des vues.
 - **Provenances** : site d'origine regroupé (LinkedIn, GitHub, Google, Accès direct, sinon le nom de domaine), avec les vues, leur part et une barre fine. Les 5 premières, puis une ligne « N autres sources ».
@@ -160,7 +160,7 @@ Comparé aux 30 jours précédents (14 sept. – 13 oct.)
 | Aucun événement jamais reçu | Message « Aucune donnée pour l'instant » et lien vers Réglages › Intégration pour installer le script |
 | Période sans données | Tuiles à 0, et message « Aucune visite sur cette période » à la place de la courbe et des tableaux |
 | Erreur de chargement | Message et bouton « Réessayer » ; les autres blocs restent affichés |
-| Temps réel interrompu | Pastille « Reconnexion… » dans la ligne du temps réel ; reconnexion automatique |
+| Temps réel interrompu | Pastille « Reconnexion… » dans l'en-tête du temps réel ; reconnexion automatique |
 | Premier événement reçu | L'état vide est remplacé sans recharger la page |
 
 ### Réglages d'un espace

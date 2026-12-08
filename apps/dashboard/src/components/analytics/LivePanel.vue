@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, Pause, Play } from '@lucide/vue'
+import { Pause, Play } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,8 +18,6 @@ const viewTimes = ref(new Set<string>())
 const recent = ref<LiveEvent[]>([])
 const status = ref<'connecting' | 'open' | 'reconnecting' | 'closed' | 'paused'>('connecting')
 const views = computed(() => viewTimes.value.size)
-const last = computed(() => recent.value[0])
-const showFeed = ref(false)
 const kindLabel = (e: LiveEvent) => (e.kind === 'cv' ? 'CV' : 'Vue')
 let source: EventSource | undefined
 
@@ -80,10 +78,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- Une ligne ; le flux se déplie à la demande. -->
-  <section aria-labelledby="live-title" class="rounded-lg border bg-card">
-    <h2 id="live-title" class="sr-only">Temps réel</h2>
-    <div class="flex items-center gap-3 py-1.5 pr-1.5 pl-4">
+  <!-- Case du bento : sur grand écran, elle prend la hauteur de sa rangée et le flux défile. -->
+  <section
+    aria-labelledby="live-title"
+    class="flex flex-col overflow-hidden rounded-lg border bg-card xl:h-0 xl:min-h-[max(100%,18rem)]"
+  >
+    <div class="flex min-h-12 flex-wrap items-center gap-x-2 border-b py-2 pr-2 pl-4">
       <span
         class="size-2 shrink-0 rounded-full"
         :class="
@@ -93,38 +93,13 @@ onBeforeUnmount(() => {
         "
         aria-hidden="true"
       />
-      <p class="text-sm">
-        <strong class="tabular-nums">{{ formatNumber(views) }}</strong>
-        {{ views > 1 ? 'vues' : 'vue' }} sur les 30 dernières minutes
-      </p>
-      <!-- Flux non annoncé par les lecteurs d'écran : il les saturerait. -->
-      <p
-        v-if="last"
-        class="hidden min-w-0 truncate text-sm text-muted-foreground tabular-nums md:block"
-        :title="last.path"
-      >
-        Dernier événement à {{ formatTime(last.at) }} · {{ kindLabel(last) }} · {{ last.path }}
-      </p>
+      <h2 id="live-title" class="font-semibold">Temps réel</h2>
       <Badge v-if="status === 'reconnecting'" variant="secondary">Reconnexion…</Badge>
       <Badge v-else-if="status === 'closed'" variant="secondary">Interrompu</Badge>
       <Button
         variant="ghost"
-        size="sm"
-        class="ml-auto text-primary"
-        :aria-expanded="showFeed"
-        aria-controls="live-feed"
-        @click="showFeed = !showFeed"
-      >
-        <span class="max-sm:sr-only">Voir le flux</span>
-        <ChevronDown
-          class="transition-transform duration-150 ease-out motion-reduce:transition-none"
-          :class="showFeed && 'rotate-180'"
-          aria-hidden="true"
-        />
-      </Button>
-      <Button
-        variant="ghost"
         size="icon"
+        class="ml-auto"
         :aria-label="
           status === 'paused' || status === 'closed'
             ? 'Reprendre le temps réel'
@@ -139,25 +114,35 @@ onBeforeUnmount(() => {
         />
       </Button>
     </div>
-    <div v-show="showFeed" id="live-feed" class="border-t">
-      <ol v-if="recent.length" class="max-h-64 overflow-y-auto text-sm">
-        <li
-          v-for="event in recent"
-          :key="keyOf(event)"
-          class="grid grid-cols-[3rem_2.5rem_minmax(0,1fr)] gap-3 border-t px-4 py-2 first:border-t-0"
-        >
-          <span class="text-muted-foreground tabular-nums">{{ formatTime(event.at) }}</span>
-          <span class="inline-flex items-center gap-1.5 font-medium">
+    <p class="px-4 py-3 text-sm text-muted-foreground">
+      <strong class="block text-3xl font-semibold tracking-tight text-foreground tabular-nums">{{
+        formatNumber(views)
+      }}</strong>
+      {{ views > 1 ? 'vues' : 'vue' }} sur les 30 dernières minutes
+    </p>
+    <!-- Flux non annoncé par les lecteurs d'écran : il les saturerait. -->
+    <ol
+      v-if="recent.length"
+      class="max-h-64 min-h-0 flex-1 overflow-y-auto border-t text-sm xl:max-h-none"
+    >
+      <li
+        v-for="event in recent"
+        :key="keyOf(event)"
+        class="grid gap-0.5 border-t px-4 py-2 first:border-t-0"
+      >
+        <span class="truncate" :title="event.path">{{ event.path }}</span>
+        <span class="flex items-center gap-3 text-muted-foreground tabular-nums">
+          {{ formatTime(event.at) }}
+          <span class="inline-flex items-center gap-1.5">
             <span
               class="size-1.5 rounded-[2px]"
               :class="event.kind === 'cv' ? 'bg-series-cvs' : 'bg-series-views'"
               aria-hidden="true"
             />{{ kindLabel(event) }}
           </span>
-          <span class="truncate" :title="event.path">{{ event.path }}</span>
-        </li>
-      </ol>
-      <p v-else class="px-4 py-3 text-sm text-muted-foreground">Aucun événement récent.</p>
-    </div>
+        </span>
+      </li>
+    </ol>
+    <p v-else class="border-t px-4 py-3 text-sm text-muted-foreground">Aucun événement récent.</p>
   </section>
 </template>
