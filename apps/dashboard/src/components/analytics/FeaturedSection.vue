@@ -62,6 +62,9 @@ function featuredLabel(row: FeaturedSummary['rows'][number]) {
       >Structure</RouterLink
     >.
   </p>
+  <p v-else-if="!summaries.length" class="text-sm text-muted-foreground">
+    Aucune collection n’est mise en avant.
+  </p>
   <AnalyticsPanel
     v-for="summary in summaries"
     v-else

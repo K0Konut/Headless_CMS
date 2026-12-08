@@ -78,11 +78,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- Case du bento : sur grand écran, elle prend la hauteur de sa rangée et le flux défile. -->
-  <section
-    aria-labelledby="live-title"
-    class="flex flex-col overflow-hidden rounded-lg border bg-card xl:h-0 xl:min-h-[max(100%,18rem)]"
-  >
+  <section aria-labelledby="live-title" class="overflow-hidden rounded-lg border bg-card">
     <div class="flex min-h-12 flex-wrap items-center gap-x-2 border-b py-2 pr-2 pl-4">
       <span
         class="size-2 shrink-0 rounded-full"
@@ -121,10 +117,7 @@ onBeforeUnmount(() => {
       {{ views > 1 ? 'vues' : 'vue' }} sur les 30 dernières minutes
     </p>
     <!-- Flux non annoncé par les lecteurs d'écran : il les saturerait. -->
-    <ol
-      v-if="recent.length"
-      class="max-h-64 min-h-0 flex-1 overflow-y-auto border-t text-sm xl:max-h-none"
-    >
+    <ol v-if="recent.length" class="border-t text-sm">
       <li
         v-for="event in recent"
         :key="keyOf(event)"
