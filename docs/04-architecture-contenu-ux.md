@@ -48,7 +48,7 @@ flowchart TD
 | `/invitation/:jeton` | Invité | V1 |
 | `/reinitialisation/:jeton` | Membre ou super-admin | V1 |
 | `/espaces/nouveau` | Super-admin | V1 |
-| `/espaces/:espace/analytics` | Membres de l'espace | V1 |
+| `/espaces/:espace/analytics`, `…/analytics/pages`, `…/provenances`, `…/temps-reel`, `…/mise-en-avant` | Membres de l'espace | V1 (onglets depuis la V4) |
 | `/espaces/:espace/reglages` | Membres de l'espace (sections réduites pour un membre) | V1 |
 | `/compte` | Tous | V1 |
 | `/espaces/:espace/contenu`, `…/contenu/:type`, `…/contenu/:type/:entree` | Membres de l'espace | V2 |
@@ -116,52 +116,55 @@ Les deux écrans ont la même forme : l'email est affiché en lecture seule, ave
 
 ### Analytics (page d'accueil d'un espace)
 
-Maquette : `06-maquettes/refonte-analytics.html` (captures `analytics.png`, `analytics-mobile.png`, `analytics-survol.png`).
+Une info par écran : Analytics est découpé en cinq onglets, chacun avec sa propre adresse (lien partageable, retour arrière du navigateur). La maquette `06-maquettes/refonte-analytics.html` reste la référence visuelle de chaque bloc ; seule leur répartition change.
 
 ```
 Analytics                              [30 derniers jours ▾] [Exporter en CSV]
+Vue d'ensemble   Pages   Provenances   Temps réel   Mise en avant
+━━━━━━━━━━━━━━
 Comparé aux 30 jours précédents (14 sept. – 13 oct.)
-┌ ■ Vues ────────┐ ┌ ■ CV téléchargés ┐ ┌ Taux de conversion ┐ ┌ ● Temps réel ⏸ ┐
-│ 1 163          │ │ 36               │ │ 3,1 %              │ │ 12             │
-│ ↑ +15 % 1 012 avant ↑ +33 % 27 avant │ ↑ +0,4 pt 2,7 % avant │ vues sur les 30│
-└────────────────┘ └──────────────────┘ └────────────────────┘ │ dernières min. │
-┌ Par jour ─────────────────────────────── [Voir en tableau] ┐ ├────────────────┤
-│ Vues            ╱╲  96 · 29 oct.                           │ │ /projets/cms   │
-│ 100 ┼──────────╱──╲─────────────────────                   │ │ 14:02 ■ Vue    │
-│   0 ┼─╱╲_╱╲___╱    ╲__╱╲___╱╲_                             │ │ /fr            │
-│ CV téléchargés  ▮ ▮  ▮▮▮    ▮ ▮▮                           │ │ 13:58 ■ CV     │
-│        19 oct.      26 oct.      2 nov.                    │ │ … défile       │
-└────────────────────────────────────────────────────────────┘ └────────────────┘
-┌ Pages · 34 pages vues ── Vues↓ CV  Taux ┐ ┌ Provenances ──── Vues Part ┐
-│ /fr                       412   4   1 % │ │ LinkedIn          486  41 % │
-│ ━━━━━━━━━━━━━━━━━━━━━                   │ │ ━━━━━━━━━━━━━              │
-│ … 10 lignes                             │ │ … 5 sources                 │
-│        [Afficher les 34 pages]          │ │ 4 autres sources   29   2 % │
-└─────────────────────────────────────────┘ └─────────────────────────────┘
-┌ Mise en avant · Projets ─ sur les 6 derniers mois (voir plus bas) ┐
+┌ ■ Vues ──────────────┐ ┌ ■ CV téléchargés ────┐ ┌ Taux de conversion ──┐
+│ 1 163                │ │ 36                   │ │ 3,1 %                │
+│ ↑ +15 % 1 012 avant  │ │ ↑ +33 % 27 avant     │ │ ↑ +0,4 pt 2,7 % avant│
+└──────────────────────┘ └──────────────────────┘ └──────────────────────┘
+┌ Par jour ───────────────────────────────────────────── [Voir en tableau] ┐
+│ Vues            ╱╲  96 · 29 oct.                                         │
+│ 100 ┼──────────╱──╲──────────────────────────────                        │
+│   0 ┼─╱╲_╱╲___╱    ╲__╱╲___╱╲_                                           │
+│ CV téléchargés  ▮ ▮  ▮▮▮    ▮ ▮▮                                         │
+│        19 oct.      26 oct.      2 nov.      9 nov.                      │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
+| Onglet | Adresse | Contenu | Période et export |
+| --- | --- | --- | --- |
+| Vue d'ensemble | `…/analytics` | Phrase de comparaison, tuiles, courbe Par jour | Oui |
+| Pages | `…/analytics/pages` | Tableau Pages | Oui |
+| Provenances | `…/analytics/provenances` | Tableau Provenances | Oui |
+| Temps réel | `…/analytics/temps-reel` | Vues des 30 dernières minutes et derniers événements | Non (fenêtre fixe de 30 min) |
+| Mise en avant | `…/analytics/mise-en-avant` | Classement des types mis en avant | Non (toujours 6 mois) |
+
+- **Onglets** : des liens sous le titre, soulignés comme ceux de Structure ; l'onglet ouvert est marqué (`aria-current`). La période choisie (dans l'adresse) est gardée d'un onglet à l'autre. Sur mobile, la rangée d'onglets défile horizontalement.
 - **Période** : 7 derniers jours, 30 derniers jours (valeur par défaut), 6 mois, ou personnalisée. Le calendrier ne propose que les 6 derniers mois, puisque rien n'est conservé au-delà.
 - **Comparaison** : la période est comparée à celle qui la précède, de même durée (« Comparé aux 30 jours précédents (14 sept. – 13 oct.) »). Si cette période précédente commence avant les 6 mois conservés (par exemple pour « 6 mois »), il n'y a ni phrase ni évolution.
 - **Tuiles** : vues, CV téléchargés, taux de conversion (CV ÷ vues) sur la période, chacune avec son évolution : flèche, signe et pourcentage (en points pour le taux), puis la valeur d'avant (« 1 012 avant »). La hausse est en vert, la baisse en rouge ; la flèche et le signe portent le sens sans la couleur. Sans valeur d'avant (0), pas de pourcentage, seulement « 0 avant ».
-- **Disposition en bento** (à partir de 1280 px) : tuiles et courbe sur trois colonnes, temps réel dans la quatrième, à la hauteur des deux ; pages et provenances se partagent la rangée suivante. En dessous, les blocs s'empilent.
-- **Temps réel** : une case avec le nombre de vues des 30 dernières minutes, puis les 20 derniers événements (chemin, heure et type), toujours visibles ; la liste défile dans la case. Comme il n'existe pas d'identifiant de visiteur, on affiche des **événements**, jamais des « visiteurs actifs ». Un bouton pause arrête la mise à jour automatique (WCAG 2.2.2), et le flux n'est pas annoncé par les lecteurs d'écran pour ne pas les saturer.
+- **Temps réel** : le nombre de vues des 30 dernières minutes, puis les 20 derniers événements (chemin, heure et type). La connexion reste ouverte sur tous les onglets d'Analytics, pour que la vue d'ensemble se mette à jour. Comme il n'existe pas d'identifiant de visiteur, on affiche des **événements**, jamais des « visiteurs actifs ». Un bouton pause arrête la mise à jour automatique (WCAG 2.2.2), et le flux n'est pas annoncé par les lecteurs d'écran pour ne pas les saturer.
 - **Par jour** : les vues en courbe (axe gradué, pic indiqué), les CV en barres juste en dessous, sur les mêmes dates. Deux graphiques et non un seul à deux axes : les échelles sont trop différentes. Un curseur commun, à la souris ou aux flèches du clavier, donne le jour, les vues, les CV et le taux. Le bouton « Voir en tableau » affiche les mêmes données en tableau, comme alternative accessible.
 - **Pages** : les 10 pages les plus vues, puis « Afficher les N pages ». Vues, téléchargements du CV et taux par page, triables, avec les vues décroissantes par défaut ; une barre fine sous le chemin donne l'ordre de grandeur des vues.
 - **Provenances** : site d'origine regroupé (LinkedIn, GitHub, Google, Accès direct, sinon le nom de domaine), avec les vues, leur part et une barre fine. Les 5 premières, puis une ligne « N autres sources ».
-- **Panneaux** : chaque bloc vit dans un panneau blanc, sur le fond gris (`03-direction-artistique.md`).
+- **Panneaux** : chaque bloc vit dans un panneau blanc, sur le fond gris (`03-direction-artistique.md`), sur toute la largeur du contenu.
 - **Export CSV** : les événements bruts de la période, une ligne par événement (`date, type, page, provenance`).
 
 **États**
 
 | État | Affichage |
 | --- | --- |
-| Chargement | Squelettes à la place des tuiles, de la courbe et des tableaux |
-| Aucun événement jamais reçu | Message « Aucune donnée pour l'instant » et lien vers Réglages › Intégration pour installer le script |
-| Période sans données | Tuiles à 0, et message « Aucune visite sur cette période » à la place de la courbe et des tableaux |
-| Erreur de chargement | Message et bouton « Réessayer » ; les autres blocs restent affichés |
+| Chargement | Squelettes à la place des tuiles, de la courbe ou du tableau de l'onglet |
+| Aucun événement jamais reçu | Message « Aucune donnée pour l'instant » et lien vers Réglages › Intégration, dans les onglets Vue d'ensemble, Pages et Provenances ; les onglets restent visibles |
+| Période sans données | Tuiles à 0 et « Aucune visite sur cette période » à la place de la courbe ; même message dans Pages et Provenances |
+| Erreur de chargement | Message et bouton « Réessayer » dans l'onglet ; les onglets restent utilisables |
 | Temps réel interrompu | Pastille « Reconnexion… » dans l'en-tête du temps réel ; reconnexion automatique |
-| Premier événement reçu | L'état vide est remplacé sans recharger la page |
+| Premier événement reçu | L'état vide de la vue d'ensemble est remplacé sans recharger la page |
 
 ### Réglages d'un espace
 
@@ -694,7 +697,7 @@ Les analytics ne connaissent que des chemins (`/fr/projets/ce-portfolio`). Pour 
 
 ### Analytics : le classement
 
-Sous les tableaux Pages et Provenances, un bloc par type mis en avant :
+Dans l'onglet Mise en avant, un bloc par type mis en avant :
 
 ```
 ┌ Mise en avant · Projets ────────────── sur les 6 derniers mois ┐
@@ -708,7 +711,7 @@ Sous les tableaux Pages et Provenances, un bloc par type mis en avant :
 Les places restantes sont tirées au hasard à chaque build du site.
 ```
 
-- **Toujours sur 6 mois**, quelle que soit la période choisie en haut de l'écran : c'est la période du score. Le titre du bloc le dit.
+- **Toujours sur 6 mois** : c'est la période du score. L'onglet n'a donc pas de sélecteur de période, et le titre du bloc le dit.
 - Une ligne par **entrée publiée** ; un brouillon n'est jamais mis en avant. Tri : mis en avant d'abord, puis par score, puis les projets sous le seuil par vues décroissantes.
 - **Statut** : « Mis en avant (forcé) », « Mis en avant · 1er » (rang parmi les classés), un rang simple, ou « Pas assez de vues (12/20) ». Si des places restent pour le tirage, une phrase sous le tableau le dit. Le tirage lui-même n'est pas affiché : il change à chaque build.
 - Le titre du projet ouvre son entrée dans l'éditeur.
@@ -717,10 +720,10 @@ Les places restantes sont tirées au hasard à chaque build du site.
 
 | Situation | Affichage |
 | --- | --- |
-| Aucun type mis en avant | Pas de bloc ; pour le super-admin, une ligne « Mettez en avant vos projets les plus efficaces » avec un lien vers Structure |
+| Aucun type mis en avant | Pour le super-admin, une ligne « Mettez en avant vos projets les plus efficaces » avec un lien vers Structure ; pour un membre, « Aucune collection n'est mise en avant » |
 | Aucune entrée publiée | « Aucun projet publié » |
 | Aucune entrée au-dessus du seuil | Le tableau, tous en « Pas assez de vues », et « Les 3 places sont tirées au hasard à chaque build du site » |
-| Chargement, erreur | Comme les autres blocs de l'onglet |
+| Chargement, erreur | Comme les autres onglets |
 
 ### Ce que le site doit faire
 
@@ -888,7 +891,7 @@ flowchart LR
 
 ### 2. Toi, au quotidien : voir quels projets font de l'effet (V1)
 
-Connexion, arrivée sur l'analytics du portfolio, choix de la période, tri du tableau Pages par taux, puis export CSV si besoin.
+Connexion, arrivée sur la vue d'ensemble de l'analytics du portfolio, choix de la période, onglet Pages et tri par taux, puis export CSV si besoin.
 
 ### 3. Toi : ouvrir un espace à un proche (V1)
 
@@ -940,7 +943,7 @@ Le projet est en brouillon. Tu cliques sur « Prévisualiser » : un nouvel ongl
 
 ### 10. Toi : laisser les projets les plus efficaces monter sur l'accueil (V3)
 
-Dans Structure › Projets, tu coches « Mettre en avant les entrées les plus efficaces », indiques `/fr/projets/{slug}` et `/en/projects/{slug}`, et choisis « À la une » comme champ de forçage. Dans Analytics, le bloc « Mise en avant · Projets » montre le score de chaque projet sur 6 mois. Tu viens de publier un projet sans vues : tu coches « À la une » pour qu'il prenne une place tout de suite, puis tu le décoches quelques semaines plus tard, quand il a passé les 20 vues. Chaque nuit, le portfolio se reconstruit avec la sélection du jour.
+Dans Structure › Projets, tu coches « Mettre en avant les entrées les plus efficaces », indiques `/fr/projets/{slug}` et `/en/projects/{slug}`, et choisis « À la une » comme champ de forçage. Dans Analytics › Mise en avant, le bloc « Mise en avant · Projets » montre le score de chaque projet sur 6 mois. Tu viens de publier un projet sans vues : tu coches « À la une » pour qu'il prenne une place tout de suite, puis tu le décoches quelques semaines plus tard, quand il a passé les 20 vues. Chaque nuit, le portfolio se reconstruit avec la sélection du jour.
 
 ### 11. Un membre supprime un projet par erreur (V4)
 
