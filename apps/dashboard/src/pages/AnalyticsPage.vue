@@ -141,7 +141,7 @@ const exportUrl = computed(
         <RouterLink
           v-for="[value, label] in TABS"
           :key="value"
-          :to="{ path: `/espaces/${slug}/analytics${value && `/${value}`}`, query: route.query }"
+          :to="{ name: 'analytics', params: { espace: slug, onglet: value }, query: route.query }"
           class="shrink-0 border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:border-primary aria-[current=page]:text-foreground"
           >{{ label }}</RouterLink
         >
