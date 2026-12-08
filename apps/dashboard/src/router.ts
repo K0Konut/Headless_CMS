@@ -73,7 +73,8 @@ export const router = createRouter({
         },
         { path: 'espaces/:espace', redirect: (to) => `/espaces/${to.params.espace}/analytics` },
         {
-          path: 'espaces/:espace/analytics',
+          // Un onglet par adresse ; sans onglet, la vue d'ensemble.
+          path: 'espaces/:espace/analytics/:onglet(pages|provenances|temps-reel|mise-en-avant)?',
           name: 'analytics',
           component: () => import('@/pages/AnalyticsPage.vue'),
           meta: { title: 'Analytics' },

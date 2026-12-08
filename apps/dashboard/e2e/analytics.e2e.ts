@@ -25,26 +25,39 @@ test('le premier événement remplace l’état vide, sans recharger la page', a
 
   await page.goto('/espaces/portfolio/analytics')
   await expect(page.getByText('Aucune donnée pour l’instant')).toBeVisible()
-  await expect(page.getByText('vue sur les 30 dernières minutes')).toBeVisible()
 
-  const live = page.getByRole('region', { name: 'Temps réel' })
   await beacon(publicKey, 'view', '/projets/cms')
   await beacon(publicKey, 'cv', '/projets/cms')
 
-  await expect(live.getByRole('listitem').filter({ hasText: '/projets/cms' })).toHaveCount(2)
-  await expect(live).toContainText('1 vue sur les 30 dernières minutes')
-
+  // Le temps réel reste connecté hors de son onglet : la vue d'ensemble se met à jour.
   await expect(page.getByText('Aucune donnée pour l’instant')).toHaveCount(0)
   const tiles = page.locator('dl')
   await expect(tiles).toContainText('Vues1')
   await expect(tiles).toContainText('CV téléchargés1')
   await expect(tiles).toContainText('Taux de conversion100 %')
+
+  // Un onglet par info ; la connexion ouverte depuis la vue d'ensemble a reçu les événements.
+  const tabs = page.getByRole('navigation', { name: 'Sections d’Analytics' })
+  await tabs.getByRole('link', { name: 'Provenances' }).click()
+  await expect(page).toHaveURL('/espaces/portfolio/analytics/provenances')
   await expect(page.getByRole('region', { name: 'Provenances' })).toContainText('LinkedIn')
+  await expect(tiles).toHaveCount(0)
+
+  await tabs.getByRole('link', { name: 'Temps réel' }).click()
+  const live = page.getByRole('region', { name: 'Temps réel' })
+  await expect(live.getByRole('listitem').filter({ hasText: '/projets/cms' })).toHaveCount(2)
+  await expect(live).toContainText('1 vue sur les 30 dernières minutes')
 })
 
 test('la période se choisit dans l’URL et l’export suit la période', async ({ page }) => {
   await page.goto('/espaces/portfolio/analytics?periode=7j')
   await expect(page.getByRole('combobox', { name: 'Période' })).toHaveText('7 derniers jours')
+  // La période suit d'un onglet à l'autre.
+  await page
+    .getByRole('navigation', { name: 'Sections d’Analytics' })
+    .getByRole('link', { name: 'Pages' })
+    .click()
+  await expect(page).toHaveURL('/espaces/portfolio/analytics/pages?periode=7j')
 
   const href = await page.getByRole('link', { name: 'Exporter en CSV' }).getAttribute('href')
   expect(href).toMatch(
@@ -65,7 +78,7 @@ test('la pause arrête le temps réel', async ({ browser, page }) => {
   const { publicKey } = await admin.call('get', '/spaces/portfolio')
   await admin.close()
 
-  await page.goto('/espaces/portfolio/analytics')
+  await page.goto('/espaces/portfolio/analytics/temps-reel')
   const live = page.getByRole('region', { name: 'Temps réel' })
   await live.getByRole('button', { name: 'Mettre le temps réel en pause' }).click()
   await beacon(publicKey, 'view', '/pendant-la-pause')
