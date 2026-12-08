@@ -128,59 +128,65 @@ const exportUrl = computed(
       </div>
     </div>
 
-    <div v-if="error" class="grid justify-items-start gap-3">
-      <FormError :message="error" />
-      <Button variant="outline" @click="load">Réessayer</Button>
-    </div>
-
-    <template v-else-if="loading && !summary">
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Skeleton v-for="i in 3" :key="i" class="h-28 last:col-span-2 sm:last:col-span-1" />
-      </div>
-      <Skeleton class="h-80" />
-    </template>
-
-    <div
-      v-else-if="summary && !summary.hasEvents"
-      class="rounded-lg border border-dashed bg-card p-6"
-    >
-      <h2 class="font-semibold">Aucune donnée pour l’instant</h2>
-      <p v-if="session.me?.user.isSuperAdmin" class="mt-1 text-sm text-muted-foreground">
-        Installez le script de collecte sur le site depuis
-        <RouterLink
-          :to="`/espaces/${slug}/reglages#integration`"
-          class="underline underline-offset-4"
-        >
-          Réglages › Intégration</RouterLink
-        >. Les statistiques apparaîtront ici dès la première visite.
-      </p>
-      <p v-else class="mt-1 text-sm text-muted-foreground">
-        Le script de collecte n’est pas encore installé sur le site. Les statistiques apparaîtront
-        ici dès la première visite.
-      </p>
-    </div>
-
-    <dl v-else-if="summary" class="grid grid-cols-2 gap-3 sm:grid-cols-3" :aria-busy="loading">
-      <StatTile
-        v-for="tile in tiles"
-        :key="tile.label"
-        v-bind="tile"
-        class="last:col-span-2 sm:last:col-span-1"
-      />
-    </dl>
-
-    <LivePanel :slug="slug" @event="onLiveEvent" />
-
-    <template v-if="summary?.hasEvents && !error">
-      <p v-if="empty" class="text-muted-foreground">Aucune visite sur cette période.</p>
-      <template v-else>
-        <DailySection :daily="summary.daily" />
-        <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <PagesTable :pages="summary.pages" />
-          <ReferrersTable :referrers="summary.referrers" />
+    <!-- Bento sur grand écran : indicateurs et courbe à gauche, temps réel à droite,
+         puis pages et provenances côte à côte. -->
+    <div class="grid gap-4 xl:grid-cols-4">
+      <div class="grid content-start gap-4 xl:col-span-3">
+        <div v-if="error" class="grid justify-items-start gap-3">
+          <FormError :message="error" />
+          <Button variant="outline" @click="load">Réessayer</Button>
         </div>
+
+        <template v-else-if="loading && !summary">
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <Skeleton v-for="i in 3" :key="i" class="h-28 last:col-span-2 sm:last:col-span-1" />
+          </div>
+          <Skeleton class="h-80" />
+        </template>
+
+        <div
+          v-else-if="summary && !summary.hasEvents"
+          class="rounded-lg border border-dashed bg-card p-6"
+        >
+          <h2 class="font-semibold">Aucune donnée pour l’instant</h2>
+          <p v-if="session.me?.user.isSuperAdmin" class="mt-1 text-sm text-muted-foreground">
+            Installez le script de collecte sur le site depuis
+            <RouterLink
+              :to="`/espaces/${slug}/reglages#integration`"
+              class="underline underline-offset-4"
+            >
+              Réglages › Intégration</RouterLink
+            >. Les statistiques apparaîtront ici dès la première visite.
+          </p>
+          <p v-else class="mt-1 text-sm text-muted-foreground">
+            Le script de collecte n’est pas encore installé sur le site. Les statistiques
+            apparaîtront ici dès la première visite.
+          </p>
+        </div>
+
+        <template v-else-if="summary">
+          <dl class="grid grid-cols-2 gap-4 sm:grid-cols-3" :aria-busy="loading">
+            <StatTile
+              v-for="tile in tiles"
+              :key="tile.label"
+              v-bind="tile"
+              class="last:col-span-2 sm:last:col-span-1"
+            />
+          </dl>
+          <p v-if="empty" class="rounded-lg border border-dashed bg-card p-6 text-muted-foreground">
+            Aucune visite sur cette période.
+          </p>
+          <DailySection v-else :daily="summary.daily" />
+        </template>
+      </div>
+
+      <LivePanel :slug="slug" @event="onLiveEvent" />
+
+      <template v-if="summary?.hasEvents && !error && !empty">
+        <PagesTable :pages="summary.pages" class="xl:col-span-2" />
+        <ReferrersTable :referrers="summary.referrers" class="xl:col-span-2" />
       </template>
-    </template>
+    </div>
 
     <!-- Hors de la période choisie : le classement porte toujours sur 6 mois. -->
     <FeaturedSection
