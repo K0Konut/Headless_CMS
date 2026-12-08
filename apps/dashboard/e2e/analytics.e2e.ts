@@ -28,13 +28,10 @@ test('le premier événement remplace l’état vide, sans recharger la page', a
   await expect(page.getByText('vue sur les 30 dernières minutes')).toBeVisible()
 
   const live = page.getByRole('region', { name: 'Temps réel' })
-  await live.getByRole('button', { name: 'Voir le flux' }).click()
-
   await beacon(publicKey, 'view', '/projets/cms')
   await beacon(publicKey, 'cv', '/projets/cms')
 
   await expect(live.getByRole('listitem').filter({ hasText: '/projets/cms' })).toHaveCount(2)
-  await expect(live).toContainText('Dernier événement')
   await expect(live).toContainText('1 vue sur les 30 dernières minutes')
 
   await expect(page.getByText('Aucune donnée pour l’instant')).toHaveCount(0)
@@ -77,5 +74,5 @@ test('la pause arrête le temps réel', async ({ browser, page }) => {
 
   // La reprise recharge l'état : l'événement manqué apparaît.
   await live.getByRole('button', { name: 'Reprendre le temps réel' }).click()
-  await expect(live.getByText(/Dernier événement .* \/pendant-la-pause/)).toBeVisible()
+  await expect(live.getByRole('listitem').filter({ hasText: '/pendant-la-pause' })).toBeVisible()
 })
