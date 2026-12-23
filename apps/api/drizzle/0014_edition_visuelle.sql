@@ -1,0 +1,1 @@
+ALTER TABLE "spaces" ADD COLUMN "visual_edit" boolean DEFAULT false NOT NULL;

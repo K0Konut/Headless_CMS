@@ -58,9 +58,11 @@ export const previewUrlSchema = z
     'L’URL d’aperçu doit être en https (http seulement en local)',
   )
 
-export const updateSpaceSchema = createSpaceSchema
-  .partial()
-  .extend({ previewUrl: previewUrlSchema.nullable().optional() })
+export const updateSpaceSchema = createSpaceSchema.partial().extend({
+  previewUrl: previewUrlSchema.nullable().optional(),
+  // Édition visuelle (V5), activée par le super-admin quand le site la gère.
+  visualEdit: z.boolean().optional(),
+})
 
 /** Paramètre d'URL qui porte le jeton d'aperçu. */
 export const PREVIEW_PARAM = 'dashility-preview'
