@@ -105,8 +105,11 @@ export class TypesService {
       if (body.kind !== current.kind) {
         throw new BadRequestException('La nature d’un type ne peut plus changer')
       }
-      // Adresses absentes du corps : celles enregistrées restent, et la mise en avant en a besoin.
-      if (body.featuring && (body.paths === undefined ? current.paths : body.paths) === null) {
+      // Absents du corps, les adresses et la mise en avant enregistrées restent : la règle porte
+      // sur ce qui sera enregistré (une mise en avant a besoin d'adresses).
+      const featuring = body.featuring === undefined ? current.featuring : body.featuring
+      const paths = body.paths === undefined ? current.paths : body.paths
+      if (featuring && !paths) {
         throw new BadRequestException(
           'La mise en avant a besoin de l’adresse des pages sur le site',
         )

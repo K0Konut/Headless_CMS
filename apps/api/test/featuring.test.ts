@@ -102,6 +102,10 @@ describe('réglages', () => {
     await api('put', '/spaces/portfolio/types/projets', admin)
       .send({ ...PROJECTS, fields: FIELDS, featuring: {} })
       .expect(200)
+    // Retirer les adresses d'un type mis en avant est refusé, même sans parler de mise en avant.
+    await api('put', '/spaces/portfolio/types/projets', admin)
+      .send({ ...PROJECTS, fields: FIELDS, paths: null })
+      .expect(400)
   })
 
   it('sans réglage, la route publique répond type_not_featured', async () => {
