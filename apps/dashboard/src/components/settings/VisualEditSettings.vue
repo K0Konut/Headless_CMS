@@ -2,6 +2,7 @@
 import { MousePointerClick } from '@lucide/vue'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import CopyField from '@/components/CopyField.vue'
 import FormError from '@/components/FormError.vue'
 import { Button } from '@/components/ui/button'
 import { api, errorMessage } from '@/lib/api'
@@ -15,6 +16,18 @@ const props = defineProps<{ space: SpaceDetail }>()
 const emit = defineEmits<{ updated: [SpaceDetail] }>()
 const session = useSessionStore()
 const dashboardOrigin = location.origin
+
+/** Extrait d'installation du mode édition (architecture, « Ce que le site doit faire »). */
+const snippet = `import { isEditMode } from '@dashility/client'
+
+if (isEditMode()) {
+  const { startEdit } = await import('@dashility/client/edit')
+  const edit = await startEdit({ dashboard: '${dashboardOrigin}' })
+  // edit.content('projets', 'fr') : les brouillons, au lieu du contenu publié.
+  // edit.onChange(() => …) : relire et re-rendre après chaque enregistrement.
+}
+// Zones : data-dashility-entry="<id>", data-dashility-field="<champ>",
+// data-dashility-add="<type>", data-dashility-page="<id>".`
 
 const error = ref('')
 const pending = ref(false)
@@ -60,6 +73,7 @@ async function toggle(event: Event) {
       >) et autoriser <code class="rounded bg-muted px-1">frame-ancestors</code> pour
       {{ dashboardOrigin }}. Les pages s’ouvrent à l’adresse du site, {{ space.siteUrl }}.
     </p>
+    <CopyField :value="snippet" label="Extrait du mode édition" multiline />
     <FormError :message="error" />
     <div v-if="space.visualEdit">
       <Button variant="outline" as-child>
