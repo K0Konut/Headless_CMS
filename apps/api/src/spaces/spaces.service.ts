@@ -13,7 +13,7 @@ import { type Space, spaceColumns } from './guards.js'
 const INVITATION_TTL_MS = 72 * 60 * 60 * 1000
 
 type SpaceFields = { name: string; slug: string; siteUrl: string }
-type SpaceUpdate = Partial<SpaceFields> & { previewUrl?: string | null }
+type SpaceUpdate = Partial<SpaceFields> & { previewUrl?: string | null; visualEdit?: boolean }
 
 @Injectable()
 export class SpacesService {

@@ -44,6 +44,13 @@ export const router = createRouter({
       meta: { public: true, title: 'Serveur indisponible' },
     },
     {
+      // Plein écran, hors de la mise en page à barre latérale (document UX, « L'écran »).
+      path: '/espaces/:espace/sur-le-site',
+      name: 'visual',
+      component: () => import('@/pages/VisualEditPage.vue'),
+      meta: { title: 'Sur le site' },
+    },
+    {
       path: '/',
       component: () => import('@/layouts/AppLayout.vue'),
       children: [

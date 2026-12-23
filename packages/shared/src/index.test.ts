@@ -10,6 +10,9 @@ import {
   collectEventSchema,
   createContentTypeSchema,
   updateContentTypeSchema,
+  setValueAt,
+  englishGaps,
+  siteMessageSchema,
   emailSchema,
   entryDataSchema,
   entryTitle,
@@ -716,5 +719,95 @@ describe('featuringSchema', () => {
     expect(updateContentTypeSchema.safeParse({ ...body, paths: null, featuring: {} }).success).toBe(
       false,
     )
+  })
+})
+
+describe('setValueAt', () => {
+  const fields = [
+    { key: 'titre', label: 'Titre', type: 'text', required: true, translatable: true },
+    { key: 'code', label: 'Code', type: 'text', required: false, translatable: false },
+    {
+      key: 'annee',
+      label: 'Année',
+      type: 'number',
+      required: false,
+      translatable: false,
+      decimals: false,
+    },
+    {
+      key: 'etapes',
+      label: 'Étapes',
+      type: 'group',
+      required: false,
+      fields: [{ key: 'nom', label: 'Nom', type: 'text', required: false, translatable: true }],
+    },
+  ] as Field[]
+  const data = { titre: { fr: 'Titre' }, etapes: [{ nom: { fr: 'Cadrage' } }] }
+
+  it('écrit dans la langue d’un champ traduisible, et ignore la langue sinon', () => {
+    expect(setValueAt(fields, data, 'titre', 'en', 'Title')).toMatchObject({
+      titre: { fr: 'Titre', en: 'Title' },
+    })
+    expect(setValueAt(fields, data, 'code', 'en', 'abc')).toMatchObject({ code: 'abc' })
+    expect(data.titre).toEqual({ fr: 'Titre' })
+  })
+
+  it('écrit dans un élément existant d’un groupe', () => {
+    expect(setValueAt(fields, data, 'etapes.0.nom', 'fr', 'Méthode')).toMatchObject({
+      etapes: [{ nom: { fr: 'Méthode' } }],
+    })
+  })
+
+  it('refuse un chemin inconnu, un élément absent, un champ qui ne se saisit pas sur place, une valeur invalide', () => {
+    expect(setValueAt(fields, data, 'inconnu', 'fr', 'x')).toBeNull()
+    expect(setValueAt(fields, data, 'etapes.3.nom', 'fr', 'x')).toBeNull()
+    expect(setValueAt(fields, data, 'etapes.0', 'fr', 'x')).toBeNull()
+    expect(setValueAt(fields, data, 'annee', 'fr', '2026')).toBeNull()
+    expect(setValueAt(fields, data, 'titre', 'fr', 42)).toBeNull()
+    expect(setValueAt(fields, data, '__proto__', 'fr', 'x')).toBeNull()
+  })
+})
+
+describe('siteMessageSchema', () => {
+  it('accepte un message connu, refuse le reste', () => {
+    const entry = '00000000-0000-4000-8000-000000000000'
+    expect(
+      siteMessageSchema.safeParse({ dashility: 1, type: 'begin', entry, path: 'titre' }).success,
+    ).toBe(true)
+    expect(siteMessageSchema.safeParse({ dashility: 1, type: 'publish', entry }).success).toBe(
+      false,
+    )
+    expect(siteMessageSchema.safeParse({ type: 'add', contentType: 'projets' }).success).toBe(false)
+    expect(
+      siteMessageSchema.safeParse({
+        dashility: 1,
+        type: 'edit',
+        entry: 'x',
+        path: 'a',
+        locale: 'fr',
+      }).success,
+    ).toBe(false)
+  })
+})
+
+describe('englishGaps', () => {
+  it('liste les valeurs anglaises manquantes, groupes et textes alternatifs compris', () => {
+    const fields = [
+      { key: 'titre', label: 'Titre', type: 'text', required: true, translatable: true },
+      { key: 'visuel', label: 'Visuel', type: 'image', required: false, translatable: false },
+      {
+        key: 'etapes',
+        label: 'Étapes',
+        type: 'group',
+        required: false,
+        fields: [{ key: 'nom', label: 'Nom', type: 'text', required: true, translatable: true }],
+      },
+    ] as Field[]
+    const data = {
+      titre: { fr: 'Titre' },
+      visuel: { id: 'x', alt: { fr: 'Capture' } },
+      etapes: [{ nom: { fr: 'A', en: 'A' } }, { nom: { fr: 'B' } }],
+    }
+    expect(englishGaps(fields, data)).toEqual(['titre', 'visuel', 'etapes.1.nom'])
   })
 })

@@ -58,6 +58,8 @@ export const spaces = pgTable('spaces', {
   deployStatus: integer('deploy_status'),
   /** Page d'aperçu du site (V3), qui reçoit `?dashility-preview=<jeton>` ; null : pas d'aperçu. */
   previewUrl: text('preview_url'),
+  /** Édition visuelle (V5) activée : le site sait s'afficher en mode édition dans le dashboard. */
+  visualEdit: boolean('visual_edit').notNull().default(false),
   createdAt: createdAt(),
 })
 

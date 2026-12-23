@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { MousePointerClick, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import EntryEditor from '@/components/content/EntryEditor.vue'
@@ -26,13 +26,17 @@ import {
 import { api, errorMessage } from '@/lib/api'
 import type { ContentType, Entry, EntrySummary } from '@/lib/content'
 import { formatDate } from '@/lib/format'
+import { collectionPage, visualEditLink } from '@/lib/visual'
 import { useContentStore } from '@/stores/content'
+import { useSessionStore } from '@/stores/session'
 
 /** Un type : la liste de ses entrées pour une collection, l'éditeur pour une page unique ou
  *  pour l'entrée de l'URL (`/contenu/:type/:entree`). */
 const route = useRoute()
 const router = useRouter()
 const space = computed(() => String(route.params.espace))
+const session = useSessionStore()
+const visualEdit = computed(() => !!session.spaces.find((s) => s.slug === space.value)?.visualEdit)
 const typeSlug = computed(() => String(route.params.type))
 const entryParam = computed(() =>
   typeof route.params.entree === 'string' ? route.params.entree : undefined,
@@ -136,9 +140,16 @@ async function add() {
   <template v-else>
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h1 class="text-2xl font-semibold tracking-tight">{{ type.name }}</h1>
-      <Button :disabled="adding" @click="add">
-        <Plus aria-hidden="true" />Ajouter {{ type.entryLabel }}
-      </Button>
+      <div class="flex flex-wrap gap-2">
+        <Button v-if="visualEdit" variant="outline" as-child>
+          <RouterLink :to="visualEditLink(space, type.paths && collectionPage(type.paths))">
+            <MousePointerClick aria-hidden="true" />Éditer sur le site
+          </RouterLink>
+        </Button>
+        <Button :disabled="adding" @click="add">
+          <Plus aria-hidden="true" />Ajouter {{ type.entryLabel }}
+        </Button>
+      </div>
     </div>
 
     <!-- Lu par les lecteurs d'écran à l'arrivée sur la liste, comme une notification. -->

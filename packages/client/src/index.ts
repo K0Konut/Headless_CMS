@@ -12,6 +12,24 @@ type EventType = 'view' | 'cv'
 const IGNORE = 'dashility-ignore'
 // Recopié de PREVIEW_PARAM (packages/shared), comme le reste : le budget de 2 Ko.
 const PREVIEW = 'dashility-preview'
+// Recopié de EDIT_PARAM (packages/shared).
+const EDIT = 'dashility-edit'
+
+/**
+ * Mode édition (V5) : la page est affichée dans le cadre du dashboard, ouverte avec
+ * `?dashility-edit=1`. Le paramètre est gardé en `sessionStorage`, pour les navigations qui le
+ * perdent. Le site charge alors `@dashility/client/edit` avec un `import()`, et lit ses
+ * brouillons par lui au lieu de son contenu habituel.
+ */
+export function isEditMode() {
+  if (typeof window === 'undefined' || window.parent === window) return false
+  try {
+    if (new URLSearchParams(location.search).get(EDIT) === '1') sessionStorage.setItem(EDIT, '1')
+    return sessionStorage.getItem(EDIT) === '1'
+  } catch {
+    return false
+  }
+}
 
 function isIgnored() {
   try {
@@ -79,12 +97,14 @@ export function initAnalytics({ key, endpoint }: AnalyticsOptions) {
   let lastPath = location.pathname
 
   const send = (t: EventType) => {
-    // Page d'aperçu d'un brouillon (V3) : jamais comptée. La suite de la visite l'est.
+    // Page d'aperçu d'un brouillon (V3) : jamais comptée. La suite de la visite l'est. Le mode
+    // édition (V5) ne l'est jamais.
     if (
       local ||
       navigator.webdriver ||
       isIgnored() ||
-      new URLSearchParams(location.search).has(PREVIEW)
+      new URLSearchParams(location.search).has(PREVIEW) ||
+      isEditMode()
     )
       return
     const event: Record<string, string> = { k: key, t, p: location.pathname.slice(0, 512) }
