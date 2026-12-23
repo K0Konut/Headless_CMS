@@ -9,6 +9,7 @@ import {
   analyticsQuerySchema,
   collectEventSchema,
   createContentTypeSchema,
+  updateContentTypeSchema,
   emailSchema,
   entryDataSchema,
   entryTitle,
@@ -690,29 +691,30 @@ describe('featuringSchema', () => {
       { key: 'titre', label: 'Titre', type: 'text', required: true, translatable: true },
     ],
   }
-  const featuring = (f: object) => createContentTypeSchema.safeParse({ ...type, featuring: f })
+  const parse = (t: object) => createContentTypeSchema.safeParse({ ...type, ...t })
+  const PATHS = { fr: '/fr/projets/{slug}', en: '/en/projects/{slug}' }
 
   it('accepte des adresses avec {slug} et un forçage oui / non', () => {
-    expect(
-      featuring({
-        paths: { fr: '/fr/projets/{slug}', en: '/en/projects/{slug}' },
-        forceField: 'une',
-      }).success,
-    ).toBe(true)
-    expect(createContentTypeSchema.parse(type).featuring).toBeNull()
+    expect(parse({ paths: PATHS, featuring: { forceField: 'une' } }).success).toBe(true)
+    expect(parse({ paths: PATHS }).success).toBe(true)
+    expect(createContentTypeSchema.parse(type)).toMatchObject({ paths: null, featuring: null })
   })
 
   it('refuse une adresse sans {slug}, un forçage qui n’est pas oui / non, une page unique', () => {
-    expect(featuring({ paths: { fr: '/fr/projets' } }).success).toBe(false)
-    expect(featuring({ paths: { fr: 'projets/{slug}' } }).success).toBe(false)
-    expect(featuring({ paths: { fr: '/p/{slug}' }, forceField: 'titre' }).success).toBe(false)
-    expect(
-      createContentTypeSchema.safeParse({
-        ...type,
-        kind: 'single',
-        entryLabel: null,
-        featuring: { paths: { fr: '/p/{slug}' } },
-      }).success,
-    ).toBe(false)
+    expect(parse({ paths: { fr: '/fr/projets' } }).success).toBe(false)
+    expect(parse({ paths: { fr: 'projets/{slug}' } }).success).toBe(false)
+    expect(parse({ paths: PATHS, featuring: { forceField: 'titre' } }).success).toBe(false)
+    const single = { kind: 'single', entryLabel: null }
+    expect(parse({ ...single, paths: { fr: '/p/{slug}' } }).success).toBe(false)
+    expect(parse({ ...single, featuring: {} }).success).toBe(false)
+  })
+
+  it('refuse une mise en avant sans adresse des pages, sauf à la mise à jour qui garde la sienne', () => {
+    expect(parse({ featuring: {} }).success).toBe(false)
+    const { slug: _, ...body } = type
+    expect(updateContentTypeSchema.safeParse({ ...body, featuring: {} }).success).toBe(true)
+    expect(updateContentTypeSchema.safeParse({ ...body, paths: null, featuring: {} }).success).toBe(
+      false,
+    )
   })
 })

@@ -271,12 +271,14 @@ const pathTemplate = z
   .refine((path) => path.startsWith('/'), 'L’adresse commence par /')
   .refine((path) => path.split('{slug}').length === 2, 'L’adresse doit contenir {slug} une fois')
 
-/** Réglages de mise en avant d'une collection : les adresses de ses pages, pour relier les vues
- *  aux entrées, et le champ « oui / non » qui force une entrée dans les places. */
-export const featuringSchema = z.object({
-  paths: z.object({ fr: pathTemplate, en: pathTemplate.optional() }),
-  forceField: z.string().optional(),
-})
+/** Adresses des pages d'une collection sur le site (V5, « Pages sur le site ») : la mise en avant
+ *  y relie les vues aux entrées, l'édition visuelle y ouvre une entrée. L'anglais est facultatif. */
+export const pagePathsSchema = z.object({ fr: pathTemplate, en: pathTemplate.optional() })
+export type PagePaths = z.infer<typeof pagePathsSchema>
+
+/** Réglages de mise en avant d'une collection : le champ « oui / non » qui force une entrée dans
+ *  les places. Les adresses des pages sont dans `paths`, sur le type. */
+export const featuringSchema = z.object({ forceField: z.string().optional() })
 export type Featuring = z.infer<typeof featuringSchema>
 
 const contentTypeSchema = z.object({
@@ -287,16 +289,37 @@ const contentTypeSchema = z.object({
   // « un projet » : seulement pour une collection, dans « Ajouter un projet ».
   entryLabel: z.string().trim().min(1).max(100).nullable(),
   fields: fieldsSchema,
+  paths: pagePathsSchema.nullable().default(null),
   featuring: featuringSchema.nullable().default(null),
 })
 
-/** La mise en avant ne vaut que pour une collection, et son forçage pour un champ « oui / non »
- *  de premier niveau. */
+/** Les adresses des pages et la mise en avant ne valent que pour une collection ; la mise en
+ *  avant a besoin des adresses (`undefined` : celles enregistrées restent), et son forçage d'un
+ *  champ « oui / non » de premier niveau. */
 function checkFeaturing(
-  t: { kind: string; fields: Field[]; featuring: Featuring | null },
+  t: {
+    kind: string
+    fields: Field[]
+    paths?: PagePaths | null
+    featuring: Featuring | null
+  },
   ctx: z.RefinementCtx,
 ) {
+  if (t.paths && t.kind !== 'collection') {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Seule une collection a des pages sur le site',
+      path: ['paths'],
+    })
+  }
   if (!t.featuring) return
+  if (t.paths === null) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'La mise en avant a besoin de l’adresse des pages sur le site',
+      path: ['paths'],
+    })
+  }
   if (t.kind !== 'collection') {
     ctx.addIssue({
       code: 'custom',
@@ -333,8 +356,12 @@ export type ContentTypeInput = z.infer<typeof createContentTypeSchema>
  *  renvoyée pour que la même règle s'applique, et l'API refuse qu'elle change. */
 export const updateContentTypeSchema = contentTypeSchema
   .omit({ slug: true })
-  // Absent : la mise en avant enregistrée reste (un client d'avant la V3 ne l'efface pas).
-  .extend({ featuring: featuringSchema.nullable().optional() })
+  // Absents : la mise en avant et les adresses enregistrées restent (un client d'avant la V3 ou
+  // la V5 ne les efface pas).
+  .extend({
+    paths: pagePathsSchema.nullable().optional(),
+    featuring: featuringSchema.nullable().optional(),
+  })
   .refine(entryLabelMatchesKind, entryLabelIssue)
   .superRefine((t, ctx) => checkFeaturing({ ...t, featuring: t.featuring ?? null }, ctx))
 

@@ -90,6 +90,7 @@ export class PublicApiService {
         id: contentTypes.id,
         kind: contentTypes.kind,
         fields: contentTypes.fields,
+        paths: contentTypes.paths,
         featuring: contentTypes.featuring,
       })
       .from(contentTypes)

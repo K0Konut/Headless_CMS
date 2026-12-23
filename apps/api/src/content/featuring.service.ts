@@ -5,6 +5,7 @@ import {
   FEATURED_PLACES,
   type Featuring,
   type Field,
+  type PagePaths,
   entryTitle,
   featuredOrder,
   parisParts,
@@ -17,7 +18,12 @@ import { alive, contentTypes, entries, events } from '../db/schema.js'
 import type { Space } from '../spaces/guards.js'
 
 /** Ce que le classement lit d'un type. */
-export type FeaturedType = { id: string; fields: Field[]; featuring: Featuring }
+export type FeaturedType = {
+  id: string
+  fields: Field[]
+  paths: PagePaths | null
+  featuring: Featuring
+}
 
 /** Date du jour à Paris (`2026-11-12`) : le tirage change chaque jour, pas à chaque appel. */
 function parisDay() {
@@ -51,10 +57,8 @@ export class FeaturingService {
         ),
       )
 
-    // Chemin de page → entrée, pour chaque langue réglée.
-    const templates = [type.featuring.paths.fr, type.featuring.paths.en].filter(
-      (t): t is string => !!t,
-    )
+    // Chemin de page → entrée, pour chaque langue réglée. Sans adresses, aucune vue n'est reliée.
+    const templates = [type.paths?.fr, type.paths?.en].filter((t): t is string => !!t)
     const entryOf = new Map<string, string>()
     for (const row of rows) {
       for (const t of templates) {
@@ -103,6 +107,7 @@ export class FeaturingService {
         slug: contentTypes.slug,
         name: contentTypes.name,
         fields: contentTypes.fields,
+        paths: contentTypes.paths,
         featuring: contentTypes.featuring,
       })
       .from(contentTypes)
