@@ -99,6 +99,16 @@ describe('initAnalytics', () => {
     expect(sent().map((e) => e.p)).toEqual(['/projets'])
   })
 
+  it('n’envoie rien en mode édition, dans le cadre du dashboard, même après navigation', () => {
+    Object.defineProperty(window, 'parent', { value: {}, configurable: true })
+    history.replaceState(null, '', '/fr?dashility-edit=1')
+    stop = initAnalytics(OPTIONS)
+    history.pushState(null, '', '/fr/projets')
+    expect(beacon).not.toHaveBeenCalled()
+    Object.defineProperty(window, 'parent', { value: window, configurable: true })
+    sessionStorage.clear()
+  })
+
   it('n’envoie rien sous automatisation', () => {
     Object.defineProperty(navigator, 'webdriver', { value: true, configurable: true })
     stop = initAnalytics(OPTIONS)

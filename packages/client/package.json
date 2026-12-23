@@ -1,7 +1,7 @@
 {
   "name": "@dashility/client",
-  "version": "0.2.0",
-  "description": "Script analytics des sites gérés par Dashility",
+  "version": "0.3.0",
+  "description": "Script analytics et mode d'édition visuelle des sites gérés par Dashility",
   "publishConfig": {
     "access": "public"
   },
@@ -19,6 +19,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./edit": {
+      "types": "./dist/edit.d.ts",
+      "default": "./dist/edit.js"
     }
   },
   "scripts": {
@@ -28,6 +32,13 @@
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "@dashility/shared": "*"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.32.0",
+    "@tiptap/extension-highlight": "3.32.0",
+    "@tiptap/pm": "3.32.0",
+    "@tiptap/starter-kit": "3.32.0"
   }
 }
