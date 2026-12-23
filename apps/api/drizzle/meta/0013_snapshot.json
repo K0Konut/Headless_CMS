@@ -90,12 +90,8 @@
           "name": "content_types_space_id_spaces_id_fk",
           "tableFrom": "content_types",
           "tableTo": "spaces",
-          "columnsFrom": [
-            "space_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["space_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -105,10 +101,7 @@
         "content_types_space_slug": {
           "name": "content_types_space_slug",
           "nullsNotDistinct": false,
-          "columns": [
-            "space_id",
-            "slug"
-          ]
+          "columns": ["space_id", "slug"]
         }
       },
       "policies": {},
@@ -259,12 +252,8 @@
           "name": "entries_type_id_content_types_id_fk",
           "tableFrom": "entries",
           "tableTo": "content_types",
-          "columnsFrom": [
-            "type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["type_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -272,12 +261,8 @@
           "name": "entries_updated_by_users_id_fk",
           "tableFrom": "entries",
           "tableTo": "users",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -285,12 +270,8 @@
           "name": "entries_deleted_by_users_id_fk",
           "tableFrom": "entries",
           "tableTo": "users",
-          "columnsFrom": [
-            "deleted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["deleted_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -300,10 +281,7 @@
         "entries_type_slug": {
           "name": "entries_type_slug",
           "nullsNotDistinct": false,
-          "columns": [
-            "type_id",
-            "slug"
-          ]
+          "columns": ["type_id", "slug"]
         }
       },
       "policies": {},
@@ -371,12 +349,8 @@
           "name": "entry_versions_entry_id_entries_id_fk",
           "tableFrom": "entry_versions",
           "tableTo": "entries",
-          "columnsFrom": [
-            "entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -384,12 +358,8 @@
           "name": "entry_versions_published_by_users_id_fk",
           "tableFrom": "entry_versions",
           "tableTo": "users",
-          "columnsFrom": [
-            "published_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["published_by"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -399,10 +369,7 @@
         "entry_versions_entry_number": {
           "name": "entry_versions_entry_number",
           "nullsNotDistinct": false,
-          "columns": [
-            "entry_id",
-            "number"
-          ]
+          "columns": ["entry_id", "number"]
         }
       },
       "policies": {},
@@ -512,12 +479,8 @@
           "name": "events_space_id_spaces_id_fk",
           "tableFrom": "events",
           "tableTo": "spaces",
-          "columnsFrom": [
-            "space_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["space_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -611,12 +574,8 @@
           "name": "media_space_id_spaces_id_fk",
           "tableFrom": "media",
           "tableTo": "spaces",
-          "columnsFrom": [
-            "space_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["space_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -662,12 +621,8 @@
           "name": "memberships_user_id_users_id_fk",
           "tableFrom": "memberships",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -675,12 +630,8 @@
           "name": "memberships_space_id_spaces_id_fk",
           "tableFrom": "memberships",
           "tableTo": "spaces",
-          "columnsFrom": [
-            "space_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["space_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -688,10 +639,7 @@
       "compositePrimaryKeys": {
         "memberships_user_id_space_id_pk": {
           "name": "memberships_user_id_space_id_pk",
-          "columns": [
-            "user_id",
-            "space_id"
-          ]
+          "columns": ["user_id", "space_id"]
         }
       },
       "uniqueConstraints": {},
@@ -728,12 +676,8 @@
           "name": "preview_links_entry_id_entries_id_fk",
           "tableFrom": "preview_links",
           "tableTo": "entries",
-          "columnsFrom": [
-            "entry_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["entry_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -773,12 +717,8 @@
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -881,23 +821,17 @@
         "spaces_slug_unique": {
           "name": "spaces_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         },
         "spaces_public_key_unique": {
           "name": "spaces_public_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "public_key"
-          ]
+          "columns": ["public_key"]
         },
         "spaces_api_key_hash_unique": {
           "name": "spaces_api_key_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "api_key_hash"
-          ]
+          "columns": ["api_key_hash"]
         }
       },
       "policies": {},
@@ -957,12 +891,8 @@
           "name": "tokens_space_id_spaces_id_fk",
           "tableFrom": "tokens",
           "tableTo": "spaces",
-          "columnsFrom": [
-            "space_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["space_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -970,12 +900,8 @@
           "name": "tokens_user_id_users_id_fk",
           "tableFrom": "tokens",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1036,9 +962,7 @@
         "users_email_unique": {
           "name": "users_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
