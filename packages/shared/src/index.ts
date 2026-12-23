@@ -1009,3 +1009,107 @@ export interface FeaturedSummary {
   /** Places laissées au tirage, refait chaque jour. */
   drawnPlaces: number
 }
+
+// ── Édition visuelle (V5, architecture « V5 : édition visuelle ») ─────────────────────────
+
+/** Paramètre d'URL qui ouvre une page du site en mode édition, dans le cadre du dashboard. */
+export const EDIT_PARAM = 'dashility-edit'
+/** Paramètre de la page d'aperçu qui désigne une entrée jamais publiée, en mode édition. */
+export const EDIT_ENTRY_PARAM = 'dashility-entry'
+
+const valuePath = z.string().min(1).max(200)
+const siteMessage = <T extends z.ZodRawShape>(shape: T) =>
+  z.object({ dashility: z.literal(1), ...shape })
+
+/** Messages du site au dashboard (architecture, « Messages »). Le site n'est pas de confiance :
+ *  chaque message est validé, et une saisie l'est encore contre le type de l'entrée
+ *  (`setValueAt`). */
+export const siteMessageSchema = z.discriminatedUnion('type', [
+  siteMessage({
+    type: z.literal('ready'),
+    path: z.string().max(2000),
+    locale: z.enum(LOCALES),
+    // L'entrée à qui la page est consacrée (`data-dashility-page`), s'il y en a une.
+    page: z.uuid().nullable(),
+  }),
+  siteMessage({
+    type: z.literal('content'),
+    request: z.int().min(0),
+    contentType: slugSchema,
+    locale: z.enum(LOCALES),
+    entry: z.uuid().optional(),
+  }),
+  siteMessage({ type: z.literal('begin'), entry: z.uuid(), path: valuePath }),
+  siteMessage({ type: z.literal('end'), entry: z.uuid(), path: valuePath }),
+  siteMessage({
+    type: z.literal('edit'),
+    entry: z.uuid(),
+    path: valuePath,
+    locale: z.enum(LOCALES),
+    value: z.unknown(),
+  }),
+  // `path` vide : « Autres champs » de l'entrée.
+  siteMessage({ type: z.literal('open'), entry: z.uuid(), path: z.string().max(200) }),
+  siteMessage({ type: z.literal('add'), contentType: slugSchema }),
+])
+export type SiteMessage = z.infer<typeof siteMessageSchema>
+
+/** Ce que le site reçoit d'un type à l'ouverture : de quoi nommer les zones et la case
+ *  « Ajouter ». */
+export interface EditType {
+  slug: string
+  kind: 'collection' | 'single'
+  entryLabel: string | null
+  fields: Field[]
+}
+
+/** Messages du dashboard au site. Le site n'accepte que ceux de l'origine du dashboard. */
+export type DashboardMessage = { dashility: 1 } & (
+  | { type: 'init'; locale: Locale; types: EditType[] }
+  | { type: 'content'; request: number; data?: unknown; error?: string }
+  | { type: 'changed'; contentType: string; entry: string }
+  | { type: 'value'; entry: string; path: string; value: unknown }
+  | { type: 'locale'; locale: Locale }
+  | { type: 'navigate'; path: string }
+  | { type: 'focus'; entry: string; path: string }
+  | { type: 'errors'; entry: string; paths: string[] }
+)
+
+/** Le champ désigné par un chemin de valeur (`titre`, `contraintes.0.titre`), ou null. */
+export function fieldAt(fields: Field[], path: string): Field | null {
+  const [key, index, sub, ...rest] = path.split('.')
+  const field = fields.find((f) => f.key === key)
+  if (!field || index === undefined) return field ?? null
+  if (field.type !== 'group' || !/^\d+$/.test(index) || !sub || rest.length) return null
+  return field.fields.find((f) => f.key === sub) ?? null
+}
+
+/** Applique une saisie sur place (texte court ou riche) au brouillon : renvoie les nouvelles
+ *  valeurs, ou null si le chemin ne désigne pas un tel champ, un élément de groupe qui n'existe
+ *  pas, ou une valeur invalide. Un champ non traduisible ignore la langue. */
+export function setValueAt(
+  fields: Field[],
+  data: EntryData,
+  path: string,
+  locale: Locale,
+  value: unknown,
+): EntryData | null {
+  const field = fieldAt(fields, path)
+  if (!field || (field.type !== 'text' && field.type !== 'richtext')) return null
+  const next = structuredClone(data)
+  const [key, index, sub] = path.split('.') as [string, string?, string?]
+  let holder: Record<string, unknown> = next
+  let name = key
+  if (sub !== undefined) {
+    const items = next[key]
+    const item = Array.isArray(items) ? items[Number(index)] : undefined
+    if (!item || typeof item !== 'object') return null
+    holder = item as Record<string, unknown>
+    name = sub
+  }
+  const current = holder[name]
+  holder[name] = field.translatable
+    ? { ...(current && typeof current === 'object' ? current : {}), [locale]: value }
+    : value
+  return entryDataSchema(fields).safeParse(next).success ? next : null
+}
