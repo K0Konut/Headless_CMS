@@ -254,6 +254,7 @@ Aujourd'hui, on remplit un formulaire puis on ouvre l'aperçu pour voir le résu
 - Au survol, une zone modifiable s'entoure et affiche le nom de son champ.
 - Un texte court ou un texte riche se modifie **sur place**, avec les mêmes options de mise en forme que l'éditeur actuel.
 - Les autres champs (image, choix, période, lien, liste de valeurs, nombre, groupe répétable, relation) s'ouvrent dans un panneau latéral du dashboard, sur le bon champ ; la page se met à jour pendant la saisie.
+- Les éléments d'un groupe répétable (contraintes, étapes, résultats…) s'ajoutent, se suppriment et se réordonnent dans le panneau, pas sur la page.
 - Les champs que la page n'affiche pas (identifiant d'URL, mise en avant…) sont dans le panneau, sous « Autres champs ».
 
 ### Créer une entrée
@@ -354,6 +355,6 @@ Tranchés le 4 novembre 2026 (détail dans `decisions.md`).
 - [x] Nom du CMS : **Dashility**, libre sur npm et sur GitHub au moment du choix.
 - [x] V4 : ordre des chantiers : historique et corbeille, puis relations, puis recherche.
 - [x] V5 : édition visuelle dans le dashboard (site dans un cadre), pour modifier les entrées existantes et en créer. Tranché le 23 décembre 2026.
-- [ ] V5 : groupes répétables (contraintes, étapes, résultats…) : ajout, suppression et réordonnancement sur la page, ou seulement dans le panneau ?
-- [ ] V5 : cible chiffrée « corriger une phrase en moins de 1 min » à valider.
+- [x] V5 : groupes répétables (contraintes, étapes, résultats…) : ajout, suppression et réordonnancement dans le panneau seulement.
+- [x] V5 : cible chiffrée « corriger une phrase en moins de 1 min » validée.
 - [ ] Types de contenu du portfolio autres que « Projet » (expériences, parcours, compétences, textes du site) : reportés à la phase architecture et UX.
