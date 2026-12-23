@@ -57,6 +57,7 @@ Le CMS gère du contenu et mesure l'audience, rien de plus. Les analytics arrive
 | Corbeille : une entrée supprimée se récupère pendant 30 jours | V4 |
 | Champ « Relation » vers les entrées d'une collection (tags, catégories, projets liés) | V4 |
 | Recherche et filtres dans les listes d'entrées | V4 |
+| Édition visuelle : modifier et créer des entrées directement sur le site, affiché dans le dashboard | V5 |
 
 Le CMS ne fait pas :
 
@@ -209,6 +210,7 @@ Le dashboard et les sites ne parlent qu'à l'API. À chaque publication, l'API a
 | Hébergement | Docker Compose derrière Nginx Proxy Manager, sur mon serveur Proxmox | Décidé |
 | Build des sites | Une URL de déploiement par espace ; GitHub Actions + vite-ssg pour le portfolio | Recommandé |
 | Prévisualisation (V3) | Route preview côté site qui lit les brouillons avec un jeton privé | Recommandé |
+| Édition visuelle (V5) | Site affiché dans un cadre du dashboard ; le package client ajoute le mode édition et échange des messages avec le dashboard | Recommandé |
 
 ## V4 : filet de sécurité et organisation
 
@@ -235,6 +237,48 @@ La V3 a rendu le CMS confortable pour moi. La V4 le rend sûr à confier à d'au
 
 - Dans la liste d'une collection : une recherche sur le titre, et un filtre par statut (brouillon, publié, modifications non publiées, EN incomplet, programmé).
 
+## V5 : édition visuelle sur le site
+
+Aujourd'hui, on remplit un formulaire puis on ouvre l'aperçu pour voir le résultat : il faut imaginer la page pendant la saisie, et retrouver le bon champ pour corriger une phrase lue sur le site. La V5 inverse le parcours : on modifie le contenu **là où il s'affiche**, sur le vrai site.
+
+### Principe
+
+- Un écran « Éditer sur le site » du dashboard affiche le site de l'espace dans un cadre, en mode édition. La mise en page reste celle du site : le CMS ne la connaît pas et ne la modifie pas.
+- Le site déclare ses zones modifiables : chaque élément qui affiche un champ indique l'entrée et le champ qu'il montre. Ce qui n'est pas déclaré reste visible mais pas modifiable.
+- En mode édition, le site affiche les **brouillons** de l'espace, entrées pas encore en ligne comprises, comme l'aperçu de la V3 mais pour tout le site.
+- Les formulaires restent : l'édition visuelle est une autre porte vers les mêmes entrées, pas un remplacement.
+- Tout membre de l'espace peut l'utiliser. La structure (types et champs) ne change pas : on remplit des champs existants, on n'en crée pas.
+
+### Modifier une entrée existante
+
+- Au survol, une zone modifiable s'entoure et affiche le nom de son champ.
+- Un texte court ou un texte riche se modifie **sur place**, avec les mêmes options de mise en forme que l'éditeur actuel.
+- Les autres champs (image, choix, période, lien, liste de valeurs, nombre, groupe répétable, relation) s'ouvrent dans un panneau latéral du dashboard, sur le bon champ ; la page se met à jour pendant la saisie.
+- Les champs que la page n'affiche pas (identifiant d'URL, mise en avant…) sont dans le panneau, sous « Autres champs ».
+
+### Créer une entrée
+
+- Là où le site affiche une collection (la grille des projets, par exemple), il place une case « Ajouter ».
+- Un clic crée un brouillon vide et ouvre sa page de détail, avec un emplacement nommé pour chaque champ vide (« Titre du projet », « Visuel principal »…).
+- On remplit la page comme pour une entrée existante. L'entrée n'apparaît sur le site public qu'une fois publiée.
+
+### Langue, sauvegarde et publication
+
+- La page montre une langue à la fois ; une bascule FR / EN dans la barre du haut change la langue affichée et modifiée.
+- Le badge « EN incomplet » dit quels champs manquent, et un clic mène au premier.
+- Sauvegarde automatique, comme dans le formulaire. La barre du haut garde les actions habituelles (publier, brouillon, publication programmée, historique), avec les mêmes règles.
+
+### Ce que la V5 ne fait pas
+
+- Créer ou modifier des types et des champs depuis le site.
+- Déplacer des blocs ou changer la mise en page.
+- Changer l'ordre des entrées, qui reste géré par le site.
+- Modifier directement sur le site public, hors du dashboard.
+
+### Ce que le site doit faire
+
+Le portfolio, et tout site qui veut l'édition visuelle, doit déclarer ses zones modifiables, placer les cases « Ajouter » et savoir afficher les brouillons en mode édition sur toutes ses pages. Le package client fournit ce mode édition ; un site qui ne l'active pas continue de fonctionner comme avant. C'est un changement du contrat entre Dashility et le portfolio : le portfolio devra suivre.
+
 ## Sécurité, données et RGPD
 
 J'héberge le contenu de mes proches et clients et l'audience de leurs sites : je suis leur sous-traitant au sens du RGPD, et je l'accepte.
@@ -243,6 +287,7 @@ J'héberge le contenu de mes proches et clients et l'audience de leurs sites : j
 - Liens d'invitation et de réinitialisation à usage unique, avec une durée de validité courte.
 - Chaque requête vérifie que l'utilisateur appartient à l'espace concerné ; un membre ne voit jamais les données d'un autre espace.
 - Le site lit le contenu publié avec une clé API en lecture seule, propre à son espace.
+- Édition visuelle (V5) : le site ne reçoit jamais de droit d'écriture. Il transmet les modifications au dashboard, qui les enregistre avec la session du membre ; chacun n'accepte les messages que de l'autre (adresse du site déclarée dans l'espace, et adresse du dashboard). Le site lit les brouillons avec un jeton temporaire, en lecture seule.
 - L'endpoint de collecte est public : limitation du débit, validation stricte des événements, filtrage des robots.
 - Les fichiers envoyés sont vérifiés (type réel, 10 Mo maximum).
 - Aucune donnée personnelle de visiteur n'est stockée.
@@ -256,6 +301,7 @@ Les cibles chiffrées ci-dessous sont validées ; elles serviront de résultats 
 | Critère | Cible | Vérification |
 | --- | --- | --- |
 | Ajouter un projet complet en FR et EN | Moins de 20 min | Chronométré sur un vrai projet |
+| Corriger une phrase lue sur le site (V5) | Moins de 1 min, de l'ouverture du dashboard au brouillon enregistré | Chronométré sur un projet en ligne |
 | Délai entre publication et site en ligne | Moins de 5 min | Horodatage du webhook et du déploiement |
 | Accessibilité du dashboard | WCAG 2.2 AA, Lighthouse accessibilité ≥ 95 | Audit Lighthouse + tests au clavier |
 | Couverture de tests de l'API | ≥ 70 % | Rapport de couverture en CI |
@@ -280,6 +326,7 @@ flowchart LR
     V2 -->|projet ajouté sans code| V3["V3 · Confort<br/>prévisualisation, publication programmée, mise en avant"]
     V3 -->|2e espace ouvert| F(("Succès"))
     V3 --> V4["V4 · Filet de sécurité<br/>historique, corbeille, relations, recherche"]
+    V4 --> V5["V5 · Édition visuelle<br/>modifier et créer sur le site"]
 ```
 
 Je travaille quelques heures par semaine sur le projet : chaque jalon tient en une session et se termine par une PR mergée dans `dev`. Le CMS sort après la première version du portfolio, sans échéance.
@@ -306,4 +353,7 @@ Tranchés le 4 novembre 2026 (détail dans `decisions.md`).
 - [x] Projets mis en avant : tirage au build, avec un rebuild nocturne.
 - [x] Nom du CMS : **Dashility**, libre sur npm et sur GitHub au moment du choix.
 - [x] V4 : ordre des chantiers : historique et corbeille, puis relations, puis recherche.
+- [x] V5 : édition visuelle dans le dashboard (site dans un cadre), pour modifier les entrées existantes et en créer. Tranché le 23 décembre 2026.
+- [ ] V5 : groupes répétables (contraintes, étapes, résultats…) : ajout, suppression et réordonnancement sur la page, ou seulement dans le panneau ?
+- [ ] V5 : cible chiffrée « corriger une phrase en moins de 1 min » à valider.
 - [ ] Types de contenu du portfolio autres que « Projet » (expériences, parcours, compétences, textes du site) : reportés à la phase architecture et UX.
