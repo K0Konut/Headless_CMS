@@ -106,7 +106,7 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
   let types: EditType[] = []
   let locale: Locale = 'fr'
   /** Entrée → type et statut, appris des réponses de `content`. */
-  const known = new Map<string, { type: string; status: EditEntry['status'] }>()
+  const known = new Map<string, { type: string; status: EditEntry['status']; scheduled: boolean }>()
   const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>()
   const listeners = new Set<(type: string, entry: string) => void>()
   let nextRequest = 0
@@ -264,7 +264,8 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
   function activate(zone: HTMLElement) {
     const { entry, path, field } = zoneInfo(zone)
     if (!field || editing) return
-    if (field.type !== 'text' && field.type !== 'richtext') {
+    // Autre champ, ou entrée programmée (en lecture seule) : le panneau du dashboard.
+    if ((field.type !== 'text' && field.type !== 'richtext') || known.get(entry)?.scheduled) {
       post({ type: 'open', entry, path })
       return
     }
@@ -435,10 +436,14 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
   function announce() {
     const page = document.querySelector(`[${ATTR.page}]`)?.getAttribute(ATTR.page) ?? null
     const lang: Locale = document.documentElement.lang.startsWith('en') ? 'en' : 'fr'
-    const key = `${location.pathname}|${page}|${lang}`
+    // L'adresse avec ses paramètres (la page d'aperçu a `dashility-entry`), sans celui du mode.
+    const url = new URL(location.href)
+    url.searchParams.delete(EDIT)
+    const path = url.pathname + url.search
+    const key = `${path}|${page}|${lang}`
     if (key === last) return
     last = key
-    post({ type: 'ready', path: location.pathname, locale: lang, page })
+    post({ type: 'ready', path, locale: lang, page })
   }
 
   let frame = 0
@@ -534,7 +539,11 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
           resolve: (data) => {
             for (const e of Array.isArray(data) ? data : [data]) {
               if (e && typeof e === 'object' && 'id' in e) {
-                known.set(e.id as string, { type, status: (e as EditEntry).status })
+                known.set(e.id as string, {
+                  type,
+                  status: (e as EditEntry).status,
+                  scheduled: !!(e as EditEntry).scheduledAt,
+                })
               }
             }
             resolve(data as T)

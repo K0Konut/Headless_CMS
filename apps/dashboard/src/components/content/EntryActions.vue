@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   CalendarClock,
+  MousePointerClick,
   Ellipsis,
   ExternalLink,
   History,
@@ -29,7 +30,13 @@ import SchedulePanel from './SchedulePanel.vue'
 /** Actions et messages d'une entrée (document UX, « Éditeur d'entrée ») : version ouverte,
  *  boutons, programmation, historique, erreurs de sauvegarde. Partagé par l'éditeur et l'écran
  *  « Sur le site » (V5). */
-defineProps<{ space: string; type: ContentType; draft: EntryDraft }>()
+defineProps<{
+  space: string
+  type: ContentType
+  draft: EntryDraft
+  /** « Éditer sur le site » (V5) : l'écran ouvert sur la page de l'entrée. */
+  visualLink?: string | null
+}>()
 </script>
 
 <template>
@@ -60,6 +67,11 @@ defineProps<{ space: string; type: ContentType; draft: EntryDraft }>()
       @click="draft.openPreview"
     >
       <ExternalLink aria-hidden="true" />Prévisualiser<span class="sr-only"> (nouvel onglet)</span>
+    </Button>
+    <Button v-if="visualLink" variant="outline" as-child>
+      <RouterLink :to="visualLink"
+        ><MousePointerClick aria-hidden="true" />Éditer sur le site</RouterLink
+      >
     </Button>
     <template v-if="draft.status === 'modified'">
       <Button

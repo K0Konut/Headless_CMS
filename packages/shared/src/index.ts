@@ -647,22 +647,29 @@ const hasValue = (field: Field, value: unknown) =>
 /** Les champs obligatoires traduisibles ont leur valeur anglaise, dans les groupes aussi : sinon
  *  l'entrée est masquée sur le site en anglais (PRD, « Langues »). */
 export function isEnComplete(fields: Field[], data: EntryData): boolean {
-  return fields.every((field) => {
+  return !englishGaps(fields, data).length
+}
+
+/** Chemins des valeurs anglaises qui rendent l'entrée incomplète (`titre`, `etapes.0.nom`,
+ *  `visuel` pour un texte alternatif) : le badge « EN incomplet » les liste (V5). */
+export function englishGaps(fields: Field[], data: EntryData, prefix = ''): string[] {
+  return fields.flatMap((field) => {
     const value = data[field.key]
+    const path = prefix + field.key
     if (field.type === 'group') {
-      return ((value as EntryData[] | undefined) ?? []).every((item) =>
-        isEnComplete(field.fields, item),
+      return ((value as EntryData[] | undefined) ?? []).flatMap((item, i) =>
+        englishGaps(field.fields, item, `${path}.${i}.`),
       )
     }
     // Une image a toujours ses deux textes alternatifs (document UX, « Statuts d'une entrée »).
     if (field.type === 'image') {
-      return !value || isFilled((value as ImageValue).alt?.en)
+      return !value || isFilled((value as ImageValue).alt?.en) ? [] : [path]
     }
-    return (
+    const complete =
       !field.required ||
       !field.translatable ||
       hasValue(field, (value as { en?: unknown } | undefined)?.en)
-    )
+    return complete ? [] : [path]
   })
 }
 
@@ -1063,8 +1070,9 @@ export interface EditType {
   fields: Field[]
 }
 
-/** Messages du dashboard au site. Le site n'accepte que ceux de l'origine du dashboard. */
-export type DashboardMessage = { dashility: 1 } & (
+/** Messages du dashboard au site, sans l'en-tête `dashility: 1` ajouté à l'envoi. Le site
+ *  n'accepte que ceux de l'origine du dashboard. */
+export type DashboardMessage =
   | { type: 'init'; locale: Locale; types: EditType[] }
   | { type: 'content'; request: number; data?: unknown; error?: string }
   | { type: 'changed'; contentType: string; entry: string }
@@ -1073,7 +1081,6 @@ export type DashboardMessage = { dashility: 1 } & (
   | { type: 'navigate'; path: string }
   | { type: 'focus'; entry: string; path: string }
   | { type: 'errors'; entry: string; paths: string[] }
-)
 
 /** Le champ désigné par un chemin de valeur (`titre`, `contraintes.0.titre`), ou null. */
 export function fieldAt(fields: Field[], path: string): Field | null {

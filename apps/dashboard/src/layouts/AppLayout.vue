@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { Blocks, ChartColumn, ChevronRight, FileText, Settings } from '@lucide/vue'
+import {
+  Blocks,
+  ChartColumn,
+  ChevronRight,
+  FileText,
+  MousePointerClick,
+  Settings,
+} from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import SpaceSwitcher from '@/components/SpaceSwitcher.vue'
@@ -130,6 +137,14 @@ watch(inContent, (value) => (contentOpen.value = value), { immediate: true })
                     </SidebarMenuSubItem>
                   </SidebarMenuSub>
                 </template>
+              </SidebarMenuItem>
+              <!-- Édition visuelle (V5), quand le super-admin l'a activée. -->
+              <SidebarMenuItem v-if="space.visualEdit">
+                <SidebarMenuButton as-child>
+                  <RouterLink :to="`/espaces/${space.slug}/sur-le-site`">
+                    <MousePointerClick aria-hidden="true" />Sur le site
+                  </RouterLink>
+                </SidebarMenuButton>
               </SidebarMenuItem>
               <!-- Structure : super-admin uniquement (document UX). -->
               <SidebarMenuItem v-if="session.me?.user.isSuperAdmin">

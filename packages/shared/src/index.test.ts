@@ -11,6 +11,7 @@ import {
   createContentTypeSchema,
   updateContentTypeSchema,
   setValueAt,
+  englishGaps,
   siteMessageSchema,
   emailSchema,
   entryDataSchema,
@@ -786,5 +787,27 @@ describe('siteMessageSchema', () => {
         locale: 'fr',
       }).success,
     ).toBe(false)
+  })
+})
+
+describe('englishGaps', () => {
+  it('liste les valeurs anglaises manquantes, groupes et textes alternatifs compris', () => {
+    const fields = [
+      { key: 'titre', label: 'Titre', type: 'text', required: true, translatable: true },
+      { key: 'visuel', label: 'Visuel', type: 'image', required: false, translatable: false },
+      {
+        key: 'etapes',
+        label: 'Étapes',
+        type: 'group',
+        required: false,
+        fields: [{ key: 'nom', label: 'Nom', type: 'text', required: true, translatable: true }],
+      },
+    ] as Field[]
+    const data = {
+      titre: { fr: 'Titre' },
+      visuel: { id: 'x', alt: { fr: 'Capture' } },
+      etapes: [{ nom: { fr: 'A', en: 'A' } }, { nom: { fr: 'B' } }],
+    }
+    expect(englishGaps(fields, data)).toEqual(['titre', 'visuel', 'etapes.1.nom'])
   })
 })
