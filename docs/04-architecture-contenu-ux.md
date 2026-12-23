@@ -1,6 +1,6 @@
 # Architecture de contenu et UX — dashboard de Dashility
 
-4 novembre 2026, complété le 6 novembre 2026 pour la V2, le 11 novembre 2026 pour la refonte de Contenu et Structure puis pour la prévisualisation, et le 12 novembre 2026 pour la mise en avant · s'appuie sur `01-PRD.md` et `decisions.md`
+4 novembre 2026, complété le 6 novembre 2026 pour la V2, le 11 novembre 2026 pour la refonte de Contenu et Structure puis pour la prévisualisation, le 12 novembre 2026 pour la mise en avant, et le 23 décembre 2026 pour l'édition visuelle (V5) · s'appuie sur `01-PRD.md` et `decisions.md`
 
 Ce document organise les écrans et les parcours du dashboard. Les écrans V1 et V2 sont détaillés (wireframes et états), ainsi que toute la V3 : publication programmée, prévisualisation et mise en avant.
 
@@ -31,6 +31,7 @@ flowchart TD
             C["contenu<br/>V2"]
             C --> CT["contenu/:type<br/>liste des entrées ou page unique"]
             CT --> CE["contenu/:type/:entree<br/>éditeur FR/EN"]
+            V["sur-le-site<br/>V5 · édition visuelle"]
             S["structure<br/>V2 · super-admin · constructeur de types"]
             G["reglages<br/>V1"]
         end
@@ -53,6 +54,7 @@ flowchart TD
 | `/compte` | Tous | V1 |
 | `/espaces/:espace/contenu`, `…/contenu/:type`, `…/contenu/:type/:entree` | Membres de l'espace | V2 |
 | `/espaces/:espace/structure` | Super-admin | V2 |
+| `/espaces/:espace/sur-le-site?page=<chemin>` | Membres de l'espace, si l'édition visuelle est activée | V5 |
 
 `:espace` est le slug de l'espace (ex. `portfolio`).
 
@@ -64,6 +66,7 @@ flowchart TD
 │                  │                                              │
 │  Analytics       │  (contenu de l'écran)                        │
 │  Contenu    V2   │                                              │
+│  Sur le site V5  │                                              │
 │  Structure  V2 ★ │                                              │
 │                  │                                              │
 │  Réglages        │                                              │
@@ -690,6 +693,7 @@ Les analytics ne connaissent que des chemins (`/fr/projets/ce-portfolio`). Pour 
       Toujours mis en avant si coché  [À la une ▾]   (champs oui / non du type, ou « Aucun »)
 ```
 
+- Depuis la V5, « Pages sur le site » est un réglage de tout type de collection, hors de cette section (voir « V5 : édition visuelle », « Structure : adresse des pages »).
 - **`{slug}`** est remplacé par l'identifiant d'URL de chaque entrée. Une adresse sans `{slug}` est refusée (« L'adresse doit contenir {slug} »). L'anglais est facultatif : un site sans pages anglaises ne remplit que le français.
 - Les vues des deux langues s'additionnent : un projet a un seul score.
 - **Champ de forçage** : la liste ne propose que les champs « oui / non » du type. Supprimer ce champ retire le forçage.
@@ -876,6 +880,133 @@ Il disparaîtra de ces entrées sur le site. Mettre à la corbeille ?
 
 La relation est gardée tant que l'entrée est dans la corbeille : la restaurer la remet en place. La purge à 30 jours, ou une suppression définitive, la retire des entrées qui la citaient.
 
+## V5 : édition visuelle sur le site
+
+PRD, « V5 : édition visuelle sur le site ». On modifie et on crée les entrées là où elles s'affichent : le site de l'espace, ouvert dans le dashboard en mode édition.
+
+### Principes
+
+- **Le site dans un cadre.** L'écran « Éditer sur le site » affiche le vrai site dans un cadre, sous une barre d'édition. La mise en page est celle du site ; Dashility ne la connaît pas.
+- **Le site déclare, Dashility édite.** Le site indique, pour chaque élément, quelle entrée et quel champ il affiche. Le package client entoure ces zones, les rend modifiables et transmet la saisie au dashboard, qui enregistre avec la session du membre. Ce qui n'est pas déclaré n'est pas modifiable.
+- **Les brouillons partout.** En mode édition, le site affiche la version en cours de toutes les entrées, y compris les brouillons jamais publiés. Le site public ne change pas tant qu'on ne publie pas.
+- **Les mêmes règles que le formulaire.** Sauvegarde automatique, publication, programmation, historique, corbeille, contrôles avant publication : rien ne change, seule la saisie se fait ailleurs. Le formulaire reste disponible, et les deux restent synchronisés.
+- **Tout membre de l'espace**, dès que le super-admin l'a activée dans Réglages › Intégration.
+- **Pas sur mobile.** Sous 768 px, l'écran affiche « L'édition sur le site demande un écran plus large » et un lien vers le formulaire de l'entrée, ou vers Contenu.
+
+### Accès
+
+- **Barre latérale** : « Sur le site », juste sous Contenu, quand l'édition visuelle est activée. Ouvre l'accueil du site.
+- **Liste d'une collection** : bouton secondaire « Éditer sur le site », à côté de « Ajouter un projet ». Ouvre la page de la collection sur le site.
+- **Éditeur d'entrée** : bouton secondaire « Éditer sur le site », à côté de « Prévisualiser ». Ouvre la page de l'entrée. Le bouton n'apparaît que si le type a une adresse de pages (voir « Structure : adresse des pages »).
+- **URL** : `/espaces/:espace/sur-le-site?page=/fr/projets/ce-portfolio`. La page du site ouverte suit la navigation dans le cadre : recharger, ou partager l'adresse à un autre membre, rouvre la même page.
+
+### L'écran
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ← Quitter   /fr/projets/ce-portfolio  [FR|EN]   Ce portfolio  Brouillon · EN incomplet (3) │
+│                                     Enregistré à 14:02  [Prévisualiser ↗] [Publier] [⋯] │
+├────────────────────────────────────────────────────┬─────────────────────────┤
+│                                                    │ Ce portfolio         ✕  │
+│   ┌ Titre ─────────────────────────┐               │                         │
+│   │ Ce portfolio▏                  │ ← sur place   │ Durée                   │
+│   └────────────────────────────────┘               │ [10/2026] → [   ]       │
+│   Accroche du projet  (vide)                       │ ☑ en cours              │
+│   ┌ Image principale ──────┐                       │ ─────────────────────── │
+│   │        (image)         │ ← ouvre le panneau    │ Autres champs        ▸  │
+│   └────────────────────────┘                       │  Identifiant d'URL      │
+│                                                    │  À la une               │
+│              (la page du site)                     │                         │
+└────────────────────────────────────────────────────┴─────────────────────────┘
+```
+
+- **Plein écran** : la barre latérale du dashboard disparaît. « Quitter » ramène à l'écran d'où l'on vient (Contenu par défaut).
+- **Barre d'édition**, de gauche à droite : « Quitter », le chemin de la page ouverte, la bascule FR / EN, puis l'**entrée en cours** : titre, badges de statut, état de la sauvegarde, et les mêmes actions que l'en-tête de l'éditeur (« Prévisualiser », « Publier » ou « Publier les modifications », « Programmer… », menu ⋯ avec « Historique », « Ouvrir le formulaire », « Dépublier », « Supprimer »).
+- **Entrée en cours** : sur la page d'une entrée, c'est elle (le site l'indique). Sur une page qui en montre plusieurs (la grille des projets), c'est la dernière entrée dont on a touché une zone ; tant qu'on n'en a touché aucune, la barre affiche le nom de la page à la place de l'entrée, sans actions.
+- **Panneau latéral**, à droite, environ 400 px : il s'ouvre au clic sur une zone qui ne se modifie pas sur place, et se ferme avec ✕ ou Échap. Le cadre se rétrécit pour lui faire place ; il ne le recouvre pas.
+
+### Sur la page
+
+- **Au survol**, une zone modifiable s'entoure d'un trait fin (accent bleu encre de la DA), et une pastille donne le nom de son champ : « Titre ». Les zones d'une même entrée sont regroupées par un cadre discret ; un badge « Brouillon » ou « Modifications non publiées » s'affiche dans son coin, aux couleurs de statut de la DA.
+- **Texte court** : on clique et on tape sur place. Entrée ou un clic ailleurs valide ; Échap quitte le champ. La longueur maximale s'affiche dans la pastille quand on en approche.
+- **Texte riche** : on clique et on tape sur place. Une barre de mise en forme flottante au-dessus de la sélection propose les options de l'éditeur (gras, italique, lien, listes, intertitre, mise en avant ✦). Coller ne garde que ces mises en forme, comme dans le formulaire.
+- **Autres champs** (image, choix, date ou période, lien, liste de valeurs, nombre, oui / non, fichier PDF, relation, groupe répétable) : le clic ouvre le panneau sur ce champ, avec la saisie du formulaire. La page se met à jour pendant la saisie.
+- **Groupes répétables** : un clic sur un élément (une contrainte, une étape) ouvre le panneau sur le groupe, l'élément déplié. Ajouter, supprimer et réordonner les éléments se fait dans le panneau, avec « Ajouter », ↑ ↓ et la suppression, comme dans le formulaire. Les textes d'un élément déjà présent sur la page se modifient aussi sur place.
+- **Autres champs de l'entrée** : le panneau liste, sous « Autres champs », ceux que la page n'affiche pas (identifiant d'URL, à la une…). Le bouton « Champs » de la pastille l'ouvre directement là.
+- **Champ vide** : le site affiche quand même sa zone en mode édition, avec un emplacement en gris qui porte le nom du champ (« Accroche du projet »). Un champ obligatoire vide a un astérisque.
+- **Liens** : une zone qui se trouve dans un lien (le titre d'une carte de projet, par exemple) se modifie au clic. Sa pastille propose « Suivre le lien » pour ouvrir la page visée. Un clic hors des zones suit les liens normalement, dans le cadre ; un lien vers un autre site s'ouvre dans un nouvel onglet.
+- **Champ commun aux deux langues** (non traduisible, ou choix, image…) : la pastille ajoute « FR et EN ».
+
+### Créer une entrée
+
+```
+┌──────────────┐ ┌──────────────┐ ┌ ─ ─ ─ ─ ─ ─ ─┐
+│  Dashility   │ │ Ce portfolio │   + Ajouter
+│  (carte)     │ │  (carte)     │ │  un projet   │
+└──────────────┘ └──────────────┘  ─ ─ ─ ─ ─ ─ ─
+```
+
+- **La case « Ajouter »** : le site la place, en mode édition, là où il affiche une collection. Le package client lui donne son libellé (« Ajouter un projet », avec le nom d'une entrée du type) et son style de case en pointillés.
+- **Au clic** : un brouillon vide est créé, et le cadre ouvre la page de cette entrée, avec un emplacement pour chaque champ. Le focus va sur le premier champ texte de la page (le titre, en général).
+- **L'identifiant d'URL** se remplit depuis le titre français, comme dans le formulaire.
+- **On quitte sans rien remplir** : le brouillon vide reste dans Contenu, comme un brouillon créé depuis le formulaire. On le supprime avec ⋯ › « Supprimer ».
+
+### Langue
+
+- **La bascule FR / EN** change la langue de la page affichée et celle de la saisie. Le site ouvre l'équivalent de la page dans l'autre langue.
+- **« EN incomplet (3) »** dans la barre ouvre la liste des champs anglais manquants de l'entrée en cours. Un clic sur un champ passe en anglais et va à sa zone, ou ouvre le panneau s'il n'est pas sur la page.
+- En anglais, la page montre l'entrée même incomplète : le site public, lui, la masque toujours.
+
+### Publier
+
+- Mêmes contrôles que le formulaire. Un champ obligatoire vide bloque la publication : la liste des champs fautifs s'affiche sous la barre, et un clic mène à la zone (entourée en rouge) ou au panneau.
+- Une entrée **programmée** est en lecture seule, comme dans le formulaire : les zones ne sont plus modifiables, et la pastille dit « Programmé le 17 nov. à 9:00 ». « Modifier l'entrée » dans la barre annule la programmation.
+- **Historique** : ⋯ › « Historique » ouvre la liste des versions dans le panneau. Restaurer une version la remet dans le brouillon, et la page se met à jour.
+
+### États
+
+| Situation | Affichage |
+| --- | --- |
+| Chargement | La barre, et « Ouverture du site… » à la place du cadre |
+| Le site ne répond pas en mode édition (10 s) | « Le site ne répond pas en mode édition. Il n'est peut-être pas prêt, ou il refuse d'être affiché dans le dashboard. » ; « Réessayer » ; pour le super-admin, lien vers Réglages › Intégration |
+| Page sans zone modifiable | Bandeau sous la barre : « Rien n'est modifiable sur cette page. » ; la navigation reste possible |
+| Zone qui cite un champ ou une entrée inconnus | Zone en pointillés gris, non modifiable, pastille « Champ inconnu : titre_court » ; le site et la structure ne correspondent plus |
+| Sauvegarde en échec, modification ailleurs | Comme dans le formulaire : « Non enregistré » et « Réessayer », bandeau « Recharger la dernière version » |
+| Entrée supprimée pendant l'édition | « Cette entrée a été supprimée. » ; « Ouvrir la corbeille » |
+| Session expirée | Retour à la connexion, puis à la même page du site |
+
+### Réglages › Intégration (ajout V5)
+
+```
+├─ Édition visuelle   [✓] Le site gère l'édition visuelle            V5
+│    Le site doit utiliser le package client en mode édition.  [Tester]
+```
+
+- **Activée** : l'accès apparaît dans la barre latérale, la liste des collections et l'éditeur. Désactivée par défaut.
+- **Tester** ouvre l'écran sur l'accueil du site ; s'il répond, « Le site répond en mode édition » s'affiche.
+- Le cadre charge les pages à l'adresse du site déjà déclarée dans Réglages › Général : rien d'autre à saisir.
+
+### Structure : adresse des pages
+
+L'adresse des pages d'une collection (`/fr/projets/{slug}`, `/en/projects/{slug}`) sert déjà à la mise en avant. Elle sort de la section « Mise en avant » pour devenir un réglage de tout type de collection : « Pages sur le site ». Elle sert à la mise en avant et au bouton « Éditer sur le site » de l'éditeur. Les types déjà réglés la gardent.
+
+### Ce que le site doit faire
+
+- Charger le package client en mode édition quand la page est ouverte par le dashboard.
+- Déclarer ses zones : l'entrée et le champ de chaque élément modifiable, et le conteneur de chaque entrée.
+- En mode édition, afficher la version en cours de toutes les entrées (brouillons compris) au lieu de la version publiée, et mettre la page à jour quand le dashboard envoie une modification.
+- Afficher en mode édition les zones des champs vides, et la case « Ajouter » de chaque collection affichée.
+- Savoir ouvrir la page d'une entrée pas encore publiée (pour un site statique : sa page d'aperçu, comme en V3).
+- Ouvrir l'équivalent d'une page dans l'autre langue quand le dashboard le demande.
+
+### Accessibilité
+
+- Les zones sont atteignables au clavier dans le cadre (Tab), avec un libellé « Modifier : Titre (français) ». Entrée commence la saisie ou ouvre le panneau, Échap la quitte et rend le focus à la zone.
+- Le panneau est une région nommée ; à sa fermeture, le focus revient à la zone qui l'a ouvert.
+- La case « Ajouter » est un bouton.
+- Les contours et les pastilles ne s'animent pas avec `prefers-reduced-motion`.
+- Comme dans le formulaire, seuls « Non enregistré », « Publié » et les erreurs sont annoncés.
+
 ## Parcours utilisateurs
 
 ### 1. Toi, premier lancement : brancher le portfolio (V1)
@@ -956,6 +1087,14 @@ Tu as réécrit l'accroche de « Ce portfolio » et publié, puis tu préfères 
 ### 13. Toi : classer tes projets par catégorie (V4)
 
 Dans Structure, tu crées une collection « Catégories » avec un champ titre, puis tu ajoutes à Projets un champ Relation « Catégories » vers elle. Dans Contenu › Catégories, tu crées et publies « Développement web », « API » et « Mobile ». Dans chaque projet, « Ajouter » dans le champ Catégories ; tu publies. Le site reçoit, pour chaque projet, `[{ slug: 'web', title: 'Développement web' }, …]` et affiche les tags.
+
+### 14. Toi : ajouter un projet depuis la grille du portfolio (V5)
+
+Dans la barre latérale, « Sur le site » : le portfolio s'ouvre dans le dashboard. Tu vas sur Projets ; à la fin de la grille, la case « + Ajouter un projet ». Un clic ouvre une page de projet vide, avec un emplacement par champ. Tu tapes le titre et l'accroche directement dans la page, tu cliques sur « Visuel principal » et tu déposes l'image dans le panneau, puis tu remplis les contraintes dans le panneau. Tu passes en EN : « EN incomplet (4) » te mène d'un champ manquant à l'autre. « Publier » : le projet part en ligne comme depuis le formulaire.
+
+### 15. Un membre corrige une phrase lue sur le site (V5)
+
+En relisant le portfolio, il voit une faute dans l'accroche de « Ce portfolio ». Dans Dashility, « Éditer sur le site », Projets, la carte : il clique sur l'accroche, corrige le mot, clique ailleurs. « Enregistré à 14:02 », puis « Publier les modifications ». Moins d'une minute, sans chercher le champ dans un formulaire (PRD, critère V5).
 
 ## Questions reportées
 
