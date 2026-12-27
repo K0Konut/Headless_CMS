@@ -10,32 +10,36 @@ test('modifier un titre sur la page, puis ajouter un projet depuis la grille', a
   page,
 }) => {
   const admin = await adminApi(browser)
-  await admin.call('post', '/spaces', { name: 'Vitrine', slug: 'vitrine', siteUrl: SITE })
-  await admin.call('post', '/spaces/vitrine/types', {
+  await admin.call('post', '/spaces', {
+    name: 'Atelier visuel',
+    slug: 'atelier-visuel',
+    siteUrl: SITE,
+  })
+  await admin.call('post', '/spaces/atelier-visuel/types', {
     slug: 'projets',
     kind: 'collection',
     name: 'Projets',
     entryLabel: 'un projet',
     fields: [{ key: 'titre', label: 'Titre', type: 'text', required: true, translatable: true }],
   })
-  const entry = await admin.call('post', '/spaces/vitrine/types/projets/entries')
-  await admin.call('patch', `/spaces/vitrine/types/projets/entries/${entry.id}`, {
+  const entry = await admin.call('post', '/spaces/atelier-visuel/types/projets/entries')
+  await admin.call('patch', `/spaces/atelier-visuel/types/projets/entries/${entry.id}`, {
     version: entry.version,
     data: { titre: { fr: 'Ancien titre' } },
     slug: 'projet',
   })
 
   // Désactivée : ni lien ni écran.
-  await page.goto('/espaces/vitrine/contenu/projets')
+  await page.goto('/espaces/atelier-visuel/contenu/projets')
   await expect(page.getByRole('link', { name: 'Éditer sur le site' })).toHaveCount(0)
-  await page.goto('/espaces/vitrine/reglages#integration')
+  await page.goto('/espaces/atelier-visuel/reglages#integration')
   await page.getByRole('checkbox', { name: 'Le site gère l’édition visuelle' }).check()
-  await admin.call('patch', '/spaces/vitrine', { previewUrl: `${SITE}/apercu` })
+  await admin.call('patch', '/spaces/atelier-visuel', { previewUrl: `${SITE}/apercu` })
   await admin.close()
 
-  await page.goto('/espaces/vitrine/contenu/projets')
+  await page.goto('/espaces/atelier-visuel/contenu/projets')
   await page.getByRole('link', { name: 'Éditer sur le site' }).click()
-  await expect(page).toHaveURL(/\/espaces\/vitrine\/sur-le-site/)
+  await expect(page).toHaveURL(/\/espaces\/atelier-visuel\/sur-le-site/)
   const site = page.frameLocator('iframe[title="Le site, en mode édition"]')
 
   // Sur place : le titre se modifie dans la page, le brouillon s'enregistre.
@@ -59,7 +63,7 @@ test('modifier un titre sur la page, puis ajouter un projet depuis la grille', a
   await expect(page.getByText(/Enregistré à/)).toBeVisible()
 
   const check = await adminApi(browser)
-  const list = await check.call('get', '/spaces/vitrine/types/projets/entries')
+  const list = await check.call('get', '/spaces/atelier-visuel/types/projets/entries')
   await check.close()
   expect(list.map((e: { title: string }) => e.title).sort()).toEqual([
     'Nouveau titre',

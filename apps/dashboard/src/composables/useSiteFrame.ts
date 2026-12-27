@@ -29,7 +29,10 @@ export function useSiteFrame(
   }
 
   function post(message: DashboardMessage) {
-    frame.value?.contentWindow?.postMessage({ dashility: 1, ...message }, siteOrigin())
+    // Copie en JSON : `postMessage` refuse les proxys de Vue (types du store, brouillon), et les
+    // valeurs envoyées sont de toute façon du JSON.
+    const data = JSON.parse(JSON.stringify({ dashility: 1, ...message }))
+    frame.value?.contentWindow?.postMessage(data, siteOrigin())
   }
 
   function receive(event: MessageEvent) {
