@@ -17,6 +17,7 @@ import {
   reactive,
   ref,
   shallowReactive,
+  toRaw,
   watch,
 } from 'vue'
 import { RouterLink, onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -49,7 +50,8 @@ const slug = String(route.params.espace)
 const space = computed(() => session.spaces.find((s) => s.slug === slug)!)
 const isSuperAdmin = computed(() => !!session.me?.user.isSuperAdmin)
 const isMobile = useMediaQuery('(max-width: 767px)')
-void content.load(slug)
+// Les types sont envoyés au site à son ouverture : on les attend avant de lui répondre.
+const typesLoaded = content.load(slug)
 const types = computed(() => content.types ?? [])
 
 const siteOrigin = () => new URL(space.value.siteUrl).origin
@@ -73,8 +75,12 @@ const drafts = shallowReactive(new Map<string, Loaded>())
 const entryTypes = new Map<string, string>()
 const currentId = ref<string | null>(null)
 const current = computed(() => (currentId.value ? drafts.get(currentId.value) : undefined))
-/** Saisie sur place en cours : la page ne re-rend pas cette entrée avant la fin. */
-let editing: string | null = null
+/** Saisie sur place en cours (`begin`) : la page ne re-rend pas cette entrée avant la fin, et
+ *  seule une saisie sur cette zone est acceptée. */
+let editing: { entry: string; path: string } | null = null
+/** Entrée de la page annoncée avant que son type soit connu : elle devient l'entrée en cours
+ *  dès que le site a lu ses données. */
+let pendingPage: string | null = null
 
 function draftFor(id: string) {
   const existing = drafts.get(id)
@@ -117,7 +123,7 @@ onBeforeUnmount(() => drafts.forEach((d) => d.scope.stop()))
 
 function changed(id: string) {
   const type = drafts.get(id)?.type ?? types.value.find((t) => t.slug === entryTypes.get(id))
-  if (editing === id || !type) return
+  if (editing?.entry === id || !type) return
   frame.post({ type: 'changed', contentType: type.slug, entry: id })
 }
 
@@ -137,10 +143,12 @@ function openPanel(id: string, path: string) {
 function showIssue(id: string, path: string) {
   const loaded = drafts.get(id)!
   frame.post({ type: 'errors', entry: id, paths: Object.keys(loaded.draft.errors) })
-  const field = fieldAt(loaded.type.fields, path.split('.').slice(0, 3).join('.'))
+  // `titre.fr` désigne le champ `titre` : la langue n'est pas une partie du chemin de la zone.
+  const zone = path.replace(/\.(fr|en)$/, '')
+  const field = fieldAt(loaded.type.fields, zone)
   const inline = field?.type === 'text' || field?.type === 'richtext'
-  if (inline) frame.post({ type: 'focus', entry: id, path })
-  else openPanel(id, path.split('.')[0]!)
+  if (inline) frame.post({ type: 'focus', entry: id, path: zone })
+  else openPanel(id, zone.split('.')[0]!)
 }
 
 // ── Messages du site ─────────────────────────────────────────────────────────────────────────
@@ -151,8 +159,10 @@ const frame = useSiteFrame(frameEl, siteOrigin, (m) => void handle(m))
 async function handle(m: SiteMessage) {
   switch (m.type) {
     case 'ready':
+      await typesLoaded
       path.value = m.path
       locale.value = m.locale
+      pendingPage = m.page
       currentId.value = m.page && draftFor(m.page) ? m.page : null
       void router.replace({ query: { page: m.path } })
       frame.post({
@@ -174,6 +184,7 @@ async function handle(m: SiteMessage) {
         )
         for (const e of Array.isArray(data) ? data : [data]) entryTypes.set(e.id, m.contentType)
         frame.post({ type: 'content', request: m.request, data })
+        if (pendingPage && !currentId.value && draftFor(pendingPage)) currentId.value = pendingPage
       } catch (err) {
         frame.post({ type: 'content', request: m.request, error: errorMessage(err) })
       }
@@ -182,7 +193,7 @@ async function handle(m: SiteMessage) {
     case 'begin': {
       const loaded = draftFor(m.entry)
       if (!loaded) return
-      editing = m.entry
+      editing = { entry: m.entry, path: m.path }
       currentId.value = m.entry
       if (fieldAt(loaded.type.fields, m.path)?.type !== 'richtext') return
       await loaded.ready
@@ -191,16 +202,21 @@ async function handle(m: SiteMessage) {
       break
     }
     case 'edit': {
+      // Seulement la zone ouverte par `begin` : le site n'écrit pas ailleurs à notre insu.
+      if (editing?.entry !== m.entry || editing.path !== m.path) return
       const loaded = draftFor(m.entry)
       if (!loaded) return
       await loaded.ready
       // Programmée : lecture seule, comme dans le formulaire.
       if (loaded.draft.scheduled || !loaded.draft.entry) return
-      const next = setValueAt(loaded.type.fields, loaded.draft.data, m.path, m.locale, m.value)
+      // `toRaw` : `setValueAt` copie les valeurs avec `structuredClone`, qui refuse un proxy Vue.
+      const data = toRaw(loaded.draft.data)
+      const next = setValueAt(loaded.type.fields, data, m.path, m.locale, m.value)
       if (next) loaded.draft.data = next
       break
     }
     case 'end': {
+      if (editing?.entry !== m.entry || editing.path !== m.path) return
       editing = null
       const loaded = drafts.get(m.entry)
       // Rien en cours d'envoi : la page relit l'entrée tout de suite ; sinon, à l'enregistrement.

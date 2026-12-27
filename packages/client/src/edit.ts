@@ -507,8 +507,12 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
         }
         break
       case 'locale':
-        locale = m.locale as Locale
-        options.onLocale?.(locale)
+        // Sans `onLocale`, la page reste dans sa langue : la saisie aussi, pour ne pas écrire un
+        // texte français dans la valeur anglaise.
+        if (options.onLocale) {
+          locale = m.locale as Locale
+          options.onLocale(locale)
+        }
         break
       case 'navigate':
         ;(options.navigate ?? location.assign.bind(location))(m.path as string)
