@@ -14,6 +14,7 @@ import { type ContentType, removedFields } from '@/lib/content'
 import { plural } from '@/lib/format'
 import { slugify } from '@/lib/slug'
 import FeaturingSettings from './FeaturingSettings.vue'
+import PagePathsSettings from './PagePathsSettings.vue'
 import FieldList from './FieldList.vue'
 import TypePreview from './TypePreview.vue'
 
@@ -36,16 +37,17 @@ async function switchTab() {
 
 /** Copie modifiable du type ; le nom d'entrée vide d'une page unique devient null à l'envoi. */
 const copyOf = (type: ContentType | null) => {
-  const { slug, kind, name, entryLabel, fields, featuring } = type ?? {
+  const { slug, kind, name, entryLabel, fields, paths, featuring } = type ?? {
     slug: '',
     kind: 'collection' as const,
     name: '',
     entryLabel: '',
     fields: [],
+    paths: null,
     featuring: null,
   }
   return JSON.parse(
-    JSON.stringify({ slug, kind, name, entryLabel: entryLabel ?? '', fields, featuring }),
+    JSON.stringify({ slug, kind, name, entryLabel: entryLabel ?? '', fields, paths, featuring }),
   )
 }
 const form = reactive(copyOf(props.type))
@@ -101,6 +103,7 @@ async function save() {
     name: form.name,
     entryLabel: form.kind === 'collection' ? form.entryLabel : null,
     fields: form.fields,
+    paths: form.kind === 'collection' ? form.paths : null,
     featuring: form.kind === 'collection' ? featuringFor(form.fields, form.featuring) : null,
   }
   const parsed = isNew.value
@@ -322,11 +325,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onUnload))
         </div>
       </section>
 
-      <FeaturingSettings
-        v-if="form.kind === 'collection'"
-        v-model="form.featuring"
-        :fields="form.fields"
-      />
+      <template v-if="form.kind === 'collection'">
+        <PagePathsSettings v-model="form.paths" />
+        <FeaturingSettings
+          v-model="form.featuring"
+          :fields="form.fields"
+          :has-paths="!!form.paths"
+        />
+      </template>
     </form>
 
     <section

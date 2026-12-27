@@ -5,6 +5,7 @@ export interface SpaceDetail {
   name: string
   siteUrl: string
   previewUrl: string | null
+  visualEdit: boolean
   createdAt: string
   publicKey?: string
   /** null : aucune clé API générée. */

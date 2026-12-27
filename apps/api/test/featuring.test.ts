@@ -26,10 +26,8 @@ const FIELDS = [
   },
 ]
 const PROJECTS = { slug: 'projets', kind: 'collection', name: 'Projets', entryLabel: 'un projet' }
-const FEATURING = {
-  paths: { fr: '/fr/projets/{slug}', en: '/en/projects/{slug}' },
-  forceField: 'une',
-}
+const PATHS = { fr: '/fr/projets/{slug}', en: '/en/projects/{slug}' }
+const FEATURING = { forceField: 'une' }
 const BASE = '/spaces/portfolio/types/projets/entries'
 
 let admin: string
@@ -85,17 +83,29 @@ beforeEach(async () => {
 describe('réglages', () => {
   it('se règlent avec le type, et refusent un forçage qui n’est pas oui / non', async () => {
     await api('put', '/spaces/portfolio/types/projets', admin)
-      .send({ ...PROJECTS, fields: FIELDS, featuring: { ...FEATURING, forceField: 'titre' } })
+      .send({ ...PROJECTS, fields: FIELDS, paths: PATHS, featuring: { forceField: 'titre' } })
+      .expect(400)
+    // Sans adresse des pages, enregistrée ou envoyée, pas de mise en avant.
+    await api('put', '/spaces/portfolio/types/projets', admin)
+      .send({ ...PROJECTS, fields: FIELDS, featuring: FEATURING })
       .expect(400)
     const res = await api('put', '/spaces/portfolio/types/projets', admin)
-      .send({ ...PROJECTS, fields: FIELDS, featuring: FEATURING })
+      .send({ ...PROJECTS, fields: FIELDS, paths: PATHS, featuring: FEATURING })
       .expect(200)
-    expect(res.body.featuring).toEqual(FEATURING)
-    // Un enregistrement qui ne parle pas de mise en avant la garde.
+    expect(res.body).toMatchObject({ paths: PATHS, featuring: FEATURING })
+    // Un enregistrement qui ne parle ni d'adresses ni de mise en avant les garde.
     const kept = await api('put', '/spaces/portfolio/types/projets', admin)
       .send({ ...PROJECTS, fields: FIELDS })
       .expect(200)
-    expect(kept.body.featuring).toEqual(FEATURING)
+    expect(kept.body).toMatchObject({ paths: PATHS, featuring: FEATURING })
+    // Les adresses enregistrées suffisent à la mise en avant.
+    await api('put', '/spaces/portfolio/types/projets', admin)
+      .send({ ...PROJECTS, fields: FIELDS, featuring: {} })
+      .expect(200)
+    // Retirer les adresses d'un type mis en avant est refusé, même sans parler de mise en avant.
+    await api('put', '/spaces/portfolio/types/projets', admin)
+      .send({ ...PROJECTS, fields: FIELDS, paths: null })
+      .expect(400)
   })
 
   it('sans réglage, la route publique répond type_not_featured', async () => {
@@ -107,7 +117,7 @@ describe('réglages', () => {
 describe('sélection', () => {
   beforeEach(async () => {
     await api('put', '/spaces/portfolio/types/projets', admin)
-      .send({ ...PROJECTS, fields: FIELDS, featuring: FEATURING })
+      .send({ ...PROJECTS, fields: FIELDS, paths: PATHS, featuring: FEATURING })
       .expect(200)
   })
 

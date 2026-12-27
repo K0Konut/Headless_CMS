@@ -33,6 +33,11 @@ export default defineConfig({
       env: { PORT: String(API_PORT), DATABASE_URL: E2E_DATABASE_URL, DEPLOY_DELAY_MS: '500' },
     },
     {
+      // Faux site de l'édition visuelle (V5), sur sa propre origine.
+      command: 'npx vite e2e/site --port 5175 --strictPort',
+      port: 5175,
+    },
+    {
       command: `npx vite --port ${WEB_PORT} --strictPort`,
       port: WEB_PORT,
       env: { API_URL: `http://localhost:${API_PORT}` },

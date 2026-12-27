@@ -1,8 +1,8 @@
 # Architecture technique
 
-4 novembre 2026, complété le 6 novembre 2026 pour la V2, puis du 8 au 12 novembre 2026 pour la V3 · s'appuie sur `01-PRD.md`, `04-architecture-contenu-ux.md` et `decisions.md`
+4 novembre 2026, complété le 6 novembre 2026 pour la V2, du 8 au 12 novembre 2026 pour la V3, le 13 novembre 2026 pour la V4 et le 23 décembre 2026 pour la V5 · s'appuie sur `01-PRD.md`, `04-architecture-contenu-ux.md` et `decisions.md`
 
-Ce document fixe comment la V1 (analytics) est construite, puis la V2 (contenu) dans la section « V2 : contenu », la publication programmée de la V3 dans « V3 : publication programmée » sa prévisualisation dans « V3 : prévisualisation » et la mise en avant dans « V3 : mise en avant ».
+Ce document fixe comment la V1 (analytics) est construite, puis la V2 (contenu) dans la section « V2 : contenu », la publication programmée de la V3 dans « V3 : publication programmée » sa prévisualisation dans « V3 : prévisualisation » la mise en avant dans « V3 : mise en avant », puis la V4 et l'édition visuelle de la V5 dans « V5 : édition visuelle ».
 
 ## Vue d'ensemble
 
@@ -19,7 +19,7 @@ flowchart LR
 ```
 
 - **Un seul conteneur applicatif.** NestJS sert l'API sous `/api` et les fichiers compilés du dashboard sous `/`. Le dashboard et l'API sont sur la même origine, il n'y a donc pas de CORS pour le dashboard et le cookie de session reste en `SameSite=Strict`.
-- **Ce qui est ouvert aux autres origines** : seul l'endpoint de collecte `/api/e` accepte les requêtes des sites, et seulement depuis l'URL déclarée de leur espace.
+- **Ce qui est ouvert aux autres origines** : seul l'endpoint de collecte `/api/e` accepte les requêtes des sites, et seulement depuis l'URL déclarée de leur espace (et, depuis la V3, la lecture d'un aperçu par son jeton). En V5, le dashboard affiche le site dans un cadre et lui parle par `postMessage`, sans ouvrir de route de plus.
 - **Pas de Redis ni de file d'attente.** Avec une seule instance et le trafic d'un portfolio, PostgreSQL et la mémoire du processus suffisent.
 
 ## Stack
@@ -702,6 +702,155 @@ type RelationField = {
 - API : cible validée et figée ; filtre à l'enregistrement (autre espace, autre collection, soi-même, entrée purgée) ; API publique (brouillon, corbeille et EN incomplet omis, titre dans la langue, forme simple et multiple) ; `citations` ; suppression d'un type ciblé refusée.
 - e2e : créer « Catégories », relier un projet, voir l'étiquette « Brouillon », publier.
 
+## V5 : édition visuelle
+
+S'appuie sur le PRD (« V5 : édition visuelle sur le site »), le document UX (« V5 : édition visuelle sur le site ») et les décisions du 23 décembre 2026.
+
+```mermaid
+sequenceDiagram
+    participant D as Écran « Sur le site » (dashboard)
+    participant A as API Dashility
+    participant S as Site, dans un iframe (@dashility/client/edit)
+    D->>S: charge <site_url><page>?dashility-edit=1
+    S->>D: postMessage ready { path }
+    D->>S: postMessage init { types, locale }
+    S->>D: postMessage content { type, locale }
+    D->>A: GET /spaces/:slug/visual/:type?locale= (session)
+    A-->>D: entrées, version en cours
+    D->>S: postMessage content { entries }
+    S->>D: postMessage edit { entry, path, locale, value }
+    D->>A: PATCH …/entries/:id (sauvegarde automatique, session)
+    D->>S: postMessage changed { type, id }
+```
+
+### Principe
+
+- **Le site ne parle pas à l'API en mode édition.** Le dashboard lit les brouillons avec la session du membre, sur sa propre origine, et les transmet au site par `postMessage`. Le site lui renvoie les saisies, que le dashboard enregistre avec les routes de l'éditeur. Pas de jeton, pas de nouvelle route publique, pas de CORS : un brouillon ne quitte le dashboard que vers l'origine du site de l'espace.
+- **Les règles restent dans l'API.** Les saisies passent par `PATCH …/entries/:id` et les actions par les routes existantes (`publish`, `schedule`, `discard`…), avec leurs contrôles, leurs versions et leurs conflits. L'édition visuelle n'ajoute aucune écriture côté API.
+- **Le site n'envoie que des saisies.** Il peut modifier la valeur d'un champ dans un brouillon, demander l'ouverture du panneau ou la création d'une entrée. Publier, dépublier, supprimer, restaurer ne passent que par la barre du dashboard.
+
+### Données
+
+- `spaces` gagne `visual_edit` (boolean, `false` par défaut) : la case de Réglages › Intégration.
+- `content_types` gagne `paths` (jsonb, null) : `{ fr: string; en?: string }`, les modèles d'adresse (« /fr/projets/{slug} »), collections seulement. `featuring.paths` y déménage : la migration copie `featuring->'paths'` dans `paths`, puis le retire de `featuring`, qui garde `forceField`. `featuringSchema` exige `paths` sur le type ; `FeaturingService` le lit là. Mêmes règles de validation qu'aujourd'hui (commence par `/`, un `{slug}`, 200 caractères).
+- Rien d'autre : l'état de l'édition (page ouverte, entrée en cours, panneau) ne vit que dans le dashboard.
+
+### Routes
+
+| Méthode et route | Accès | Rôle |
+| --- | --- | --- |
+| `GET /spaces/:slug/visual/:type?locale=fr\|en` | Membre, si `visual_edit` | Les entrées hors corbeille du type, version en cours. Une liste pour une collection, un objet pour une page unique |
+| `GET /spaces/:slug/visual/:type/:id?locale=` | Membre, si `visual_edit` | Une entrée, même forme ; relue après chaque sauvegarde |
+| `PATCH /spaces/:slug` | Super-admin | Accepte `visualEdit` |
+| `PUT /spaces/:slug/types/:type` | Super-admin | Accepte `paths` |
+
+- **Forme** : celle de l'aperçu (`PublicApiService.resolve`, déjà partagé), avec l'identifiant en plus, puisque le site en a besoin pour déclarer ses zones :
+
+```ts
+{
+  id: string
+  slug: string | null            // draft_slug ?? slug : l'identifiant en cours
+  publishedSlug: string | null   // celui de la page publiée, pour retrouver l'entrée depuis l'adresse
+  status: 'draft' | 'published' | 'modified'   // entryStatus, comme l'aperçu
+  scheduledAt: string | null     // publication programmée : la page est en lecture seule
+  enComplete: boolean
+  fields: …                      // résolus pour `locale` comme /api/v1 ; en anglais, un champ manquant vaut null
+}
+```
+
+- **409 `visual_edit_disabled`** si l'espace n'a pas activé l'édition visuelle. `/auth/me` renvoie `visualEdit` avec chaque espace, comme `previewUrl` : la barre latérale sait s'il faut afficher « Sur le site ».
+
+### Messages
+
+Un seul format, `{ dashility: 1, type, … }`, validé par des schémas Zod de `packages/shared` des deux côtés (le paquet client recopie la version réduite dont il a besoin, comme pour la collecte).
+
+| Sens | Message | Contenu |
+| --- | --- | --- |
+| Site → dashboard | `ready` | `{ path, locale }` : le client est chargé ; envoyé aussi à chaque navigation |
+| Dashboard → site | `init` | `{ locale, types }` : pour chaque type, `slug`, nom d'une entrée (« un projet »), et ses champs (`key`, `label`, `type`, `required`, `translatable`, sous-champs des groupes) |
+| Site → dashboard | `content` | `{ type, locale, id? }` : le site demande des données |
+| Dashboard → site | `content` | La réponse de `GET …/visual/:type` |
+| Dashboard → site | `changed` | `{ type, id }` : une entrée a changé ; le site redemande ses données |
+| Site → dashboard | `begin`, `end` | `{ entry, path }` : une zone prend ou perd le focus. Pour un texte riche, le dashboard répond `value` avec le document Tiptap du champ |
+| Site → dashboard | `edit` | `{ entry, path, locale, value }` : une saisie sur place (texte, ou document Tiptap) |
+| Site → dashboard | `open` | `{ entry, path }` : ouvrir le panneau sur ce champ (ou sur « Autres champs » si `path` est vide) |
+| Site → dashboard | `add` | `{ type }` : clic sur une case « Ajouter » |
+| Dashboard → site | `locale` | `{ locale }` : la bascule FR / EN ; le site navigue vers l'équivalent |
+| Dashboard → site | `navigate` | `{ path }` : ouvrir une page (une nouvelle entrée, « Éditer sur le site » depuis l'éditeur) |
+| Dashboard → site | `focus`, `errors` | `{ entry, path }` ou une liste : aller à une zone, entourer les champs fautifs d'une publication refusée |
+
+- **`path`** est un chemin dans les valeurs de l'entrée : `titre`, `contraintes.0.titre`. `locale` dit quelle langue modifier pour un champ traduisible ; un champ non traduisible ignore la langue.
+- **Pendant une saisie sur place**, le dashboard n'envoie pas `changed` pour l'entrée qui a le focus (entre `begin` et `end`) : le site re-rendrait la zone sous le curseur. Il l'envoie à `end`.
+- **La page suit les sauvegardes.** Une saisie dans le panneau part à la sauvegarde automatique (1 s après la frappe), puis le dashboard relit l'entrée et envoie `changed`. La page se met donc à jour environ une seconde après la frappe, pas à chaque touche : pas de rendu des champs côté dashboard (HTML du texte riche, adresses des images), qui reste le travail de `resolve`.
+
+### Sécurité
+
+- **Origines vérifiées des deux côtés.** Le dashboard n'accepte un message que si `event.source` est son iframe et `event.origin` l'origine de `site_url` ; il envoie toujours avec `targetOrigin` = cette origine (un brouillon n'arrive jamais à une autre page, même si le cadre a navigué ailleurs). Le client n'accepte que l'origine du dashboard qu'il a reçue en configuration et que `window.parent`.
+- **Le site n'est pas de confiance.** Chaque message est validé par son schéma. Le dashboard n'applique un `edit` qu'à une entrée de l'espace qu'il a lui-même envoyée au site, sur un chemin qui existe dans le type, avec une valeur du bon type (`entryDataSchema` en mode brouillon), et l'API revalide tout. Un site compromis (XSS sur le portfolio, par exemple) pourrait donc, pendant qu'un membre a l'écran ouvert, modifier des brouillons ou en créer, mais jamais publier ni supprimer : la barre du dashboard est hors de sa portée, et l'historique garde les versions publiées. Risque accepté.
+- **CSP du dashboard** : `frame-src https:` (et `http://localhost:*` hors production), ajouté à la configuration Helmet. Les origines des sites changent avec les espaces ; les limiter demanderait une CSP calculée par requête, pour un gain faible, puisque le dashboard ne charge dans le cadre que des adresses construites depuis `site_url`.
+- **CSP du site** : `frame-ancestors` doit autoriser l'origine du dashboard (aujourd'hui `'none'` sur le portfolio). Le site peut ainsi être affiché dans le dashboard, et nulle part ailleurs.
+- **Pas de session dans le cadre** : le site n'a jamais accès au cookie du dashboard (`SameSite=Strict`, autre origine). Le mode édition côté site ne contient que les brouillons que le dashboard lui a envoyés.
+
+### Package client (`@dashility/client`, 0.3.0)
+
+- **`isEditMode()`**, dans l'entrée principale : vrai si la page est dans un cadre et que `dashility-edit=1` a été vu au chargement (gardé en `sessionStorage`, pour survivre aux navigations sans le paramètre). Quelques octets : le budget de 2 Ko tient. En mode édition, la collecte n'envoie rien, comme pour un aperçu.
+- **`@dashility/client/edit`**, une seconde entrée, chargée par le site avec un `import()` seulement en mode édition (le visiteur ne la télécharge jamais) :
+
+```ts
+const edit = await startEdit({
+  dashboard: 'https://dashility.costamask.dev',
+  onLocale: (locale) => router.push(…),   // la bascule FR / EN
+})
+const projets = await edit.content('projets', 'fr')   // brouillons compris
+edit.onChange((type, id) => …)                         // relire et re-rendre
+```
+
+- **Zones** : le client lit les attributs posés par le site (ci-dessous), rend les zones atteignables au clavier (`tabindex="0"`, `aria-label`), et dessine contours, pastilles, badges de statut et emplacements vides dans un calque en Shadow DOM, pour que le CSS du site ne les touche pas et inversement. Un `MutationObserver` suit les zones quand le site re-rend.
+- **Saisie sur place** : texte court en `contenteditable="plaintext-only"` ; texte riche avec Tiptap (`@tiptap/core` et `richtextExtensions` de `packages/shared`, regroupés dans le fichier de l'entrée `/edit`), monté sur la zone avec le document reçu par `value`, et sa barre flottante. Le budget de cette entrée n'est pas surveillé : seul un membre la charge.
+- **Liens** : un clic sur une zone dans un lien est intercepté (`preventDefault`) ; « Suivre le lien » dans la pastille le suit. Un lien vers une autre origine s'ouvre dans un nouvel onglet.
+
+### Ce que le site doit faire (contrat)
+
+À décrire dans les extraits d'installation de Réglages › Intégration :
+
+1. **CSP** : `frame-ancestors <origine du dashboard>`.
+2. **Mode édition** : si `isEditMode()`, charger `@dashility/client/edit`, lire le contenu avec `edit.content()` au lieu de son contenu habituel (le JSON du build pour le portfolio), et re-rendre sur `onChange`.
+3. **Attributs**, seulement en mode édition :
+   - `data-dashility-entry="<id>"` sur le conteneur de chaque entrée affichée (une carte, la page d'un projet) ;
+   - `data-dashility-field="<chemin>"` sur chaque élément qui affiche un champ, à l'intérieur de ce conteneur (`titre`, `contraintes.0.titre`) ; une image se déclare sur `<img>` ou sur son conteneur ;
+   - `data-dashility-add="<type>"` sur un élément vide, là où doit apparaître la case « Ajouter » ;
+   - `data-dashility-page="<id>"` sur la racine d'une page dédiée à une entrée : elle devient l'entrée en cours.
+4. **Champs vides** : rendre l'élément de la zone même vide (le client y met l'emplacement).
+5. **Entrée jamais publiée** : sa page s'ouvre par la page d'aperçu (`preview_url`), avec `dashility-entry=<id>` au lieu du jeton ; en mode édition, la page d'aperçu lit l'entrée par `edit.content(type, locale, id)`. Une entrée publiée s'ouvre à son adresse (`paths`), retrouvée par `publishedSlug`.
+6. **Langue** : `onLocale` ouvre l'équivalent de la page dans l'autre langue.
+
+### Dashboard
+
+- **Mise en commun avec l'éditeur** (`EntryEditor.vue`, 780 lignes, à découper avant) :
+  - `useEntryDraft(space, type, id)` : chargement, données, sauvegarde automatique, conflits de version, actions (`publish`, `discard`, `schedule`…), focus sur un champ fautif ; sorti de `EntryEditor`, qui l'utilise.
+  - `EntryActions.vue` : badges, état de la sauvegarde et boutons de l'en-tête, utilisés par l'éditeur et par la barre d'édition.
+  - Le panneau réutilise `FieldRows`, `FieldInput`, `GroupInput` et `HistoryPanel` tels quels.
+- **`VisualEditPage.vue`** (route `sur-le-site`, plein écran, hors de la mise en page à barre latérale) : la barre, l'iframe, le panneau (`Sheet` de shadcn-vue, en mode non modal, pour que le cadre reste utilisable).
+- **`useSiteFrame(iframe, siteOrigin)`** : envoi et réception des messages, vérification de l'origine et du schéma, délai de 10 s pour `ready` (état « Le site ne répond pas »).
+- **Entrées chargées** : un `useEntryDraft` par entrée touchée depuis l'ouverture de l'écran, gardés en mémoire tant que l'écran est ouvert ; la barre montre l'entrée en cours. Quitter l'écran attend la fin des sauvegardes, comme quitter l'éditeur.
+- **`add`** : `POST …/entries` (route existante), puis `navigate` vers la page d'aperçu de la nouvelle entrée. Sans `preview_url`, « Ajouter » ouvre le formulaire de la nouvelle entrée dans un nouvel onglet.
+- **Pas sous 768 px** : la page affiche le message du document UX au lieu de l'iframe (`useMediaQuery` de VueUse, déjà installé avec shadcn-vue).
+- **Structure** : « Pages sur le site » sort de `FeaturingSettings` vers les réglages de toute collection.
+
+### Le portfolio (dans son dépôt)
+
+- `docker/nginx.conf` : `frame-ancestors https://dashility.costamask.dev`.
+- `@dashility/client` 0.3.0 ; en mode édition, les chargeurs de contenu lisent `edit.content()` au lieu des JSON du build. C'est le plus gros changement : aujourd'hui le contenu est importé au build, il devient asynchrone en mode édition seulement.
+- Attributs sur la grille et la page des projets d'abord, puis sur les autres pages, une à une : une page sans attributs reste consultable dans le cadre.
+- La case « Ajouter » dans la grille des projets ; la page d'aperçu lit `dashility-entry`.
+
+### Tests
+
+- Partagés : schémas des messages ; application d'un `edit` à un chemin (traduisible ou non, dans un groupe, chemin inconnu refusé).
+- API : `GET …/visual/:type` (brouillons, corbeille exclue, anglais incomplet, `publishedSlug`, 409 si désactivé, membre d'un autre espace en 404) ; migration de `featuring.paths` vers `paths`.
+- Client : `isEditMode` ; un message d'une autre origine est ignoré ; attributs → zones ; `contenteditable` envoie `edit`.
+- e2e : une page de test servie en local qui utilise le client ; ouvrir l'écran, modifier un titre sur place, voir le brouillon enregistré ; « Ajouter », remplir, publier.
+
 ## Environnements et déploiement
 
 | Environnement | Comment |
@@ -794,3 +943,11 @@ Deux branches : chacune est utilisable seule. Puis la release, à la demande du 
 1. `feat/dev/relations` : `relationFieldSchema` et les règles partagées, cible validée et figée dans `TypesService`, filtre à l'enregistrement, résolution dans l'API publique et l'aperçu, OpenAPI, route `citations`, refus de supprimer un type ciblé, puis Structure (réglages du champ), `RelationInput` dans l'éditeur et la confirmation de « Supprimer ». Une seule branche : le champ n'est utile qu'avec sa saisie.
 
 Puis la release, à la demande du propriétaire.
+
+## Ordre de construction de la V5
+
+1. `refactor/dev/editeur_composable` : `useEntryDraft` et `EntryActions` sortis de `EntryEditor`, sans changement visible. Les tests e2e de l'éditeur doivent passer sans modification.
+2. `feat/dev/adresse_des_pages` : colonne `paths` et migration depuis `featuring`, réglage « Pages sur le site » dans Structure, bouton « Éditer sur le site » préparé (masqué tant que la 3 n'est pas là).
+3. `feat/dev/edition_visuelle` : colonne `visual_edit`, routes `visual`, schémas des messages, `@dashility/client` 0.3.0 (`isEditMode`, entrée `/edit`), `VisualEditPage`, `useSiteFrame`, CSP `frame-src`, Réglages › Intégration, accès dans la barre latérale, la liste et l'éditeur, page de test e2e. Une seule branche : chaque morceau n'est utile qu'avec les autres.
+
+Puis la release, à la demande du propriétaire, la publication du paquet `@dashility/client` 0.3.0, et le portfolio dans son dépôt.

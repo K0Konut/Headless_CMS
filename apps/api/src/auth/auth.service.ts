@@ -76,6 +76,7 @@ export class AuthService {
       name: spaces.name,
       siteUrl: spaces.siteUrl,
       previewUrl: spaces.previewUrl,
+      visualEdit: spaces.visualEdit,
     }
     return user.isSuperAdmin
       ? this.db.select(columns).from(spaces).orderBy(asc(spaces.name))

@@ -32,6 +32,7 @@ const publicColumns = {
   entryLabel: contentTypes.entryLabel,
   position: contentTypes.position,
   fields: contentTypes.fields,
+  paths: contentTypes.paths,
   featuring: contentTypes.featuring,
   updatedAt: contentTypes.updatedAt,
 }
@@ -104,6 +105,15 @@ export class TypesService {
       if (body.kind !== current.kind) {
         throw new BadRequestException('La nature d’un type ne peut plus changer')
       }
+      // Absents du corps, les adresses et la mise en avant enregistrées restent : la règle porte
+      // sur ce qui sera enregistré (une mise en avant a besoin d'adresses).
+      const featuring = body.featuring === undefined ? current.featuring : body.featuring
+      const paths = body.paths === undefined ? current.paths : body.paths
+      if (featuring && !paths) {
+        throw new BadRequestException(
+          'La mise en avant a besoin de l’adresse des pages sur le site',
+        )
+      }
       const frozen = frozenFieldChange(current.fields, body.fields)
       if (frozen) throw new BadRequestException(frozen)
       await this.checkTargets(tx, space, current, body.fields)
@@ -113,6 +123,7 @@ export class TypesService {
           name: body.name,
           entryLabel: body.entryLabel,
           fields: body.fields,
+          ...(body.paths !== undefined && { paths: body.paths }),
           ...(body.featuring !== undefined && { featuring: body.featuring }),
           updatedAt: new Date(),
         })
