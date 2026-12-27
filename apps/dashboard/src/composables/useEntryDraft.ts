@@ -7,7 +7,7 @@ import {
   publicationIssues,
   publicationMessage,
 } from '@dashility/shared'
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, reactive, ref, watch } from 'vue'
 import { usePreview } from '@/composables/usePreview'
 import { ApiError, api, errorMessage } from '@/lib/api'
 import { type ContentType, type Entry, type EntryVersion, entryLabel } from '@/lib/content'
@@ -450,7 +450,9 @@ export function useEntryDraft(
     if (pending.value || state.value === 'saving') event.preventDefault()
   }
   window.addEventListener('beforeunload', onUnload)
-  onBeforeUnmount(() => {
+  // `onScopeDispose` plutôt que `onBeforeUnmount` : l'écran « Sur le site » crée une entrée par
+  // portée d'effets, hors du `setup` d'un composant.
+  onScopeDispose(() => {
     clearTimeout(timer)
     clearTimeout(outcomeTimer)
     window.removeEventListener('beforeunload', onUnload)

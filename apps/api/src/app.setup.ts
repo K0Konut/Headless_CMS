@@ -10,8 +10,13 @@ export function setupApp(app: NestExpressApplication) {
   // Derrière Nginx Proxy Manager : l'IP du client vient de X-Forwarded-For.
   app.set('trust proxy', 'loopback, uniquelocal')
   // Images https : le dashboard affiche le favicon de chaque site (`<site>/favicon.ico`).
+  // Cadres https : l'édition visuelle (V5) affiche le site d'un espace, quel qu'il soit.
   app.use(
-    helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'https:'] } } }),
+    helmet({
+      contentSecurityPolicy: {
+        directives: { 'img-src': ["'self'", 'data:', 'https:'], 'frame-src': ["'self'", 'https:'] },
+      },
+    }),
   )
   app.use(cookieParser())
   // Corps de la collecte : JSON envoyé en text/plain, quelques centaines d'octets au plus.

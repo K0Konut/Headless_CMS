@@ -1,4 +1,10 @@
-import { GoneException, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import {
+  ConflictException,
+  GoneException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common'
 import { FEATURED_PLACES } from '@dashility/shared'
 import {
   type EntryData,
@@ -145,6 +151,58 @@ export class PublicApiService {
       enComplete: isEnComplete(type.fields, data),
       expiresAt: link.expiresAt,
     }
+  }
+
+  /** Édition visuelle (V5) : les entrées hors corbeille d'un type, dans leur version en cours,
+   *  comme l'aperçu, avec ce dont le site a besoin pour déclarer ses zones et retrouver une
+   *  entrée depuis son adresse. Lu par le dashboard avec la session, jamais par le site. Une
+   *  liste pour une collection ; un objet pour une page unique ou avec `id`. */
+  async visual(space: Space, typeSlug: string, locale: Locale, origin: string, id?: string) {
+    if (!space.visualEdit) {
+      throw new ConflictException({
+        code: 'visual_edit_disabled',
+        message: 'L’édition visuelle n’est pas activée pour cet espace',
+      })
+    }
+    const [type] = await this.db
+      .select({ id: contentTypes.id, kind: contentTypes.kind, fields: contentTypes.fields })
+      .from(contentTypes)
+      .where(and(eq(contentTypes.spaceId, space.id), eq(contentTypes.slug, typeSlug)))
+    if (!type) throw new NotFoundException('Type introuvable')
+    const rows = await this.db
+      .select({
+        id: entries.id,
+        slug: entries.slug,
+        draftSlug: entries.draftSlug,
+        published: entries.published,
+        draft: entries.draft,
+        publishedAt: entries.publishedAt,
+        scheduledAt: entries.scheduledAt,
+      })
+      .from(entries)
+      .where(and(eq(entries.typeId, type.id), alive(), ...(id ? [eq(entries.id, id)] : [])))
+      .orderBy(desc(entries.createdAt))
+    const data = rows.map((r) => r.draft ?? r.published ?? {})
+    const resolved = await this.resolve(
+      type.fields,
+      rows.map((r, i) => ({ slug: null, data: data[i]!, publishedAt: r.publishedAt })),
+      locale,
+      origin,
+      space.id,
+    )
+    const list = rows.map((r, i) => ({
+      id: r.id,
+      slug: r.draftSlug ?? r.slug,
+      // L'adresse de la page en ligne, qui ne suit le brouillon qu'à la publication.
+      publishedSlug: r.published ? r.slug : null,
+      status: entryStatus(r),
+      scheduledAt: r.scheduledAt,
+      enComplete: isEnComplete(type.fields, data[i]!),
+      ...resolved[i]!,
+    }))
+    if (!id && type.kind === 'collection') return list
+    if (!list[0]) throw new NotFoundException('Contenu introuvable')
+    return list[0]
   }
 
   /** Entrées publiées d'un type ; en anglais, seulement celles dont la version publiée est

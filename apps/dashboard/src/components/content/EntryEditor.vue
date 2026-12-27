@@ -5,6 +5,8 @@ import { computed, nextTick, provide, ref, toRef } from 'vue'
 import { RouterLink, onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import FormError from '@/components/FormError.vue'
 import { useEntryDraft } from '@/composables/useEntryDraft'
+import { entryPage, visualEditLink } from '@/lib/visual'
+import { useSessionStore } from '@/stores/session'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -24,6 +26,16 @@ const draft = useEntryDraft(props, {
   onDeleted: () => router.push(`/espaces/${props.space}/contenu/${props.type.slug}`),
 })
 const slugIssue = computed(() => draft.errors.slug)
+
+const session = useSessionStore()
+/** « Éditer sur le site » (V5) : la page de l'entrée, si l'édition visuelle est activée et que
+ *  le site a une adresse pour elle. */
+const visualLink = computed(() => {
+  const space = session.spaces.find((s) => s.slug === props.space)
+  if (!space?.visualEdit || !draft.entry) return null
+  const page = entryPage(props.type.paths, draft.entry, space.previewUrl)
+  return page && visualEditLink(props.space, page)
+})
 
 /** Focus sur la saisie d'un chemin, sinon sur son parent (`duration.start` → `duration`,
  *  un groupe → son conteneur). */
@@ -89,7 +101,7 @@ provide(READONLY_KEY, toRef(draft, 'scheduled'))
         <template v-else-if="draft.state === 'saved'">Modifications en cours…</template>
       </p>
       <DeployStatus :space="space" :refresh-key="draft.deployRefresh" />
-      <EntryActions :space="space" :type="type" :draft="draft" />
+      <EntryActions :space="space" :type="type" :draft="draft" :visual-link="visualLink" />
     </header>
 
     <!-- Programmée : lecture seule. Le fieldset désactive tous ses contrôles ; ils restent lisibles. -->
