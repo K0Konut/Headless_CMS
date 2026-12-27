@@ -7,7 +7,8 @@ const client = (file: string) =>
 // Faux site des tests de bout en bout de l'édition visuelle (V5), sur sa propre origine. Il
 // utilise les sources du paquet client, comme le portfolio en utilise la version publiée.
 export default defineConfig({
-  // CSP stricte, comme celle du portfolio (pas de balise <style>) : le mode édition doit s'y plier.
+  // CSP stricte, celle du portfolio (docker/nginx.conf) : pas de balise <style> ni de script en ligne,
+  // attributs style permis (`style-src-attr 'unsafe-inline'`). Le mode édition doit s'y plier.
   server: {
     headers: {
       'Content-Security-Policy':

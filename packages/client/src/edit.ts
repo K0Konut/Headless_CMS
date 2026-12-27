@@ -83,6 +83,39 @@ function fieldAt(fields: EditField[], path: string): EditField | null {
   return field.fields?.find((f) => f.key === sub) ?? null
 }
 
+/** Feuille de base de Tiptap (`@tiptap/core`, src/style.ts), recopiée : elle n'est pas exportée, et
+ *  Tiptap l'insérerait en balise <style> (`injectCSS`), refusée par une CSP stricte. */
+const TIPTAP_CSS = `.ProseMirror{position:relative;word-wrap:break-word;white-space:pre-wrap;
+  white-space:break-spaces;font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.ProseMirror [contenteditable="false"]{white-space:normal}
+.ProseMirror [contenteditable="false"] [contenteditable="true"]{white-space:pre-wrap}
+.ProseMirror pre{white-space:pre-wrap}
+img.ProseMirror-separator{display:inline!important;border:none!important;margin:0!important;
+  width:0!important;height:0!important}
+.ProseMirror-gapcursor{display:none;pointer-events:none;position:absolute;margin:0}
+.ProseMirror-gapcursor:after{content:"";display:block;position:absolute;top:-2px;width:20px;
+  border-top:1px solid black;animation:ProseMirror-cursor-blink 1.1s steps(2,start) infinite}
+@keyframes ProseMirror-cursor-blink{to{visibility:hidden}}
+.ProseMirror-hideselection *::selection{background:transparent}
+.ProseMirror-hideselection *{caret-color:transparent}
+.ProseMirror-focused .ProseMirror-gapcursor{display:block}`
+
+/** Applique une feuille de style à la page ou au calque ; renvoie de quoi la retirer. Une feuille
+ *  construite (`adoptedStyleSheets`) passe une CSP stricte (`style-src 'self'`) ; un navigateur qui
+ *  ne les connaît pas (Safari avant 16.4) reçoit une balise <style>, comme en 0.3.0. */
+function adopt(root: Document | ShadowRoot, css: string): () => void {
+  if ('adoptedStyleSheets' in Document.prototype && 'replaceSync' in CSSStyleSheet.prototype) {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(css)
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet]
+    return () => (root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== sheet))
+  }
+  const style = document.createElement('style')
+  style.textContent = css
+  ;(root instanceof Document ? root.head : root).append(style)
+  return () => style.remove()
+}
+
 /** Comme `isEditMode` (index.ts), recopié pour que les deux entrées ne partagent aucun code. */
 const inFrame = () => {
   if (window.parent === window) return false
@@ -127,8 +160,10 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
   const host = document.createElement('dashility-edit')
   host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646'
   const shadow = host.attachShadow({ mode: 'open' })
-  const layerSheet = new CSSStyleSheet()
-  layerSheet.replaceSync(`
+  shadow.innerHTML = `<div class="outline"></div><div class="pill" role="group"></div><div class="bar" role="toolbar" aria-label="Mise en forme"></div><div class="badges"></div>`
+  const removeLayerCss = adopt(
+    shadow,
+    `
     *{box-sizing:border-box;font:500 12px/1.4 system-ui,sans-serif}
     .outline{position:fixed;border:2px solid ${ACCENT};border-radius:4px;display:none}
     .pill{position:fixed;display:none;gap:4px;align-items:center;pointer-events:auto;
@@ -139,16 +174,14 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
     .badge{position:fixed;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px}
     .bar{position:fixed;display:none;gap:2px;pointer-events:auto;background:#18181b;color:#fff;
       border-radius:6px;padding:3px}
-    @media (prefers-reduced-motion:no-preference){.outline,.pill{transition:opacity .1s}}`)
-  shadow.adoptedStyleSheets = [layerSheet]
-  shadow.innerHTML = `<div class="outline"></div><div class="pill" role="group"></div><div class="bar" role="toolbar" aria-label="Mise en forme"></div><div class="badges"></div>`
+    @media (prefers-reduced-motion:no-preference){.outline,.pill{transition:opacity .1s}}`,
+  )
   const outline = shadow.querySelector<HTMLElement>('.outline')!
   const pill = shadow.querySelector<HTMLElement>('.pill')!
   const bar = shadow.querySelector<HTMLElement>('.bar')!
   const badges = shadow.querySelector<HTMLElement>('.badges')!
 
-  const pageSheet = new CSSStyleSheet()
-  pageSheet.replaceSync(`
+  const pageCss = `
     [${ATTR.field}]{cursor:text;outline-offset:2px}
     [${ATTR.field}]:focus-visible{outline:2px solid ${ACCENT}}
     [data-dashility-empty]{min-height:1em;min-width:4em}
@@ -160,7 +193,9 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
       border:2px dashed ${ACCENT};border-radius:8px;color:${ACCENT};font-weight:600}
     [${ATTR.add}]::before{content:attr(data-dashility-label)}
     [data-dashility-clone]{outline:2px solid ${ACCENT};outline-offset:2px;cursor:text}
-    [data-dashility-clone] .ProseMirror{white-space:pre-wrap;word-wrap:break-word;outline:none}`)
+    [data-dashility-clone] .ProseMirror{outline:none}
+    ${TIPTAP_CSS}`
+  let removePageCss = () => {}
 
   // ── Zones ────────────────────────────────────────────────────────────────────────────────
 
@@ -311,8 +346,8 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
     const editor = new Editor({
       element: clone,
       extensions: richtextExtensions,
-      // Sa feuille de style serait une balise <style>, refusée par une CSP stricte : ses deux règles
-      // utiles sont dans `pageSheet`.
+      // Sa feuille de base serait une balise <style>, refusée par une CSP stricte : elle est
+      // recopiée dans `pageCss` (TIPTAP_CSS).
       injectCSS: false,
       content: (value as JSONContent | null) ?? '',
       editorProps: {
@@ -578,7 +613,8 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
       removeEventListener('resize', reposition)
       editing?.editor?.destroy()
       host.remove()
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== pageSheet)
+      removeLayerCss()
+      removePageCss()
     },
   }
 
@@ -589,7 +625,7 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
   addEventListener('scroll', reposition, { capture: true, passive: true })
   addEventListener('resize', reposition)
   document.documentElement.append(host)
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, pageSheet]
+  removePageCss = adopt(document, pageCss)
   observer.observe(document.body, { childList: true, subtree: true, characterData: true })
 
   return new Promise<EditSession | null>((resolve) => {
