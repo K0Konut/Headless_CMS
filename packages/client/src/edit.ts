@@ -120,12 +120,15 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
   let ready: (session: EditSession | null) => void
 
   // ── Calque : contours, pastilles et badges, en Shadow DOM (ni le CSS du site ni le nôtre ne
-  // débordent) ; styles des zones dans la page, qui doivent toucher les éléments du site. ─────
+  // débordent) ; styles des zones dans la page, qui doivent toucher les éléments du site. Les deux
+  // passent par des feuilles construites (`adoptedStyleSheets`) : un site qui refuse les balises
+  // <style> par sa CSP (`style-src 'self'`, le portfolio) les applique quand même. ──────────────
 
   const host = document.createElement('dashility-edit')
   host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646'
   const shadow = host.attachShadow({ mode: 'open' })
-  shadow.innerHTML = `<style>
+  const layerSheet = new CSSStyleSheet()
+  layerSheet.replaceSync(`
     *{box-sizing:border-box;font:500 12px/1.4 system-ui,sans-serif}
     .outline{position:fixed;border:2px solid ${ACCENT};border-radius:4px;display:none}
     .pill{position:fixed;display:none;gap:4px;align-items:center;pointer-events:auto;
@@ -136,16 +139,16 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
     .badge{position:fixed;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px}
     .bar{position:fixed;display:none;gap:2px;pointer-events:auto;background:#18181b;color:#fff;
       border-radius:6px;padding:3px}
-    @media (prefers-reduced-motion:no-preference){.outline,.pill{transition:opacity .1s}}
-  </style>
-  <div class="outline"></div><div class="pill" role="group"></div><div class="bar" role="toolbar" aria-label="Mise en forme"></div><div class="badges"></div>`
+    @media (prefers-reduced-motion:no-preference){.outline,.pill{transition:opacity .1s}}`)
+  shadow.adoptedStyleSheets = [layerSheet]
+  shadow.innerHTML = `<div class="outline"></div><div class="pill" role="group"></div><div class="bar" role="toolbar" aria-label="Mise en forme"></div><div class="badges"></div>`
   const outline = shadow.querySelector<HTMLElement>('.outline')!
   const pill = shadow.querySelector<HTMLElement>('.pill')!
   const bar = shadow.querySelector<HTMLElement>('.bar')!
   const badges = shadow.querySelector<HTMLElement>('.badges')!
 
-  const style = document.createElement('style')
-  style.textContent = `
+  const pageSheet = new CSSStyleSheet()
+  pageSheet.replaceSync(`
     [${ATTR.field}]{cursor:text;outline-offset:2px}
     [${ATTR.field}]:focus-visible{outline:2px solid ${ACCENT}}
     [data-dashility-empty]{min-height:1em;min-width:4em}
@@ -156,7 +159,8 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
     [${ATTR.add}]{display:grid;place-items:center;min-height:8rem;cursor:pointer;
       border:2px dashed ${ACCENT};border-radius:8px;color:${ACCENT};font-weight:600}
     [${ATTR.add}]::before{content:attr(data-dashility-label)}
-    [data-dashility-clone]{outline:2px solid ${ACCENT};outline-offset:2px;cursor:text}`
+    [data-dashility-clone]{outline:2px solid ${ACCENT};outline-offset:2px;cursor:text}
+    [data-dashility-clone] .ProseMirror{white-space:pre-wrap;word-wrap:break-word;outline:none}`)
 
   // ── Zones ────────────────────────────────────────────────────────────────────────────────
 
@@ -307,6 +311,9 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
     const editor = new Editor({
       element: clone,
       extensions: richtextExtensions,
+      // Sa feuille de style serait une balise <style>, refusée par une CSP stricte : ses deux règles
+      // utiles sont dans `pageSheet`.
+      injectCSS: false,
       content: (value as JSONContent | null) ?? '',
       editorProps: {
         attributes: { 'aria-label': describe(field), role: 'textbox', 'aria-multiline': 'true' },
@@ -571,7 +578,7 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
       removeEventListener('resize', reposition)
       editing?.editor?.destroy()
       host.remove()
-      style.remove()
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== pageSheet)
     },
   }
 
@@ -582,7 +589,7 @@ export function startEdit(options: EditOptions): Promise<EditSession | null> {
   addEventListener('scroll', reposition, { capture: true, passive: true })
   addEventListener('resize', reposition)
   document.documentElement.append(host)
-  document.head.append(style)
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, pageSheet]
   observer.observe(document.body, { childList: true, subtree: true, characterData: true })
 
   return new Promise<EditSession | null>((resolve) => {

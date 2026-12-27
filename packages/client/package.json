@@ -1,6 +1,6 @@
 {
   "name": "@dashility/client",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Script analytics et mode d'édition visuelle des sites gérés par Dashility",
   "publishConfig": {
     "access": "public"
