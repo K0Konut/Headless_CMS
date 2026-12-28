@@ -1,4 +1,4 @@
-import type { EntryData, Featuring, Field, LastSchedule, PagePaths } from '@dashility/shared'
+import type { EntryData, Featuring, Field, LastSchedule } from '@dashility/shared'
 import { isNull, sql } from 'drizzle-orm'
 import {
   bigint,
@@ -58,8 +58,6 @@ export const spaces = pgTable('spaces', {
   deployStatus: integer('deploy_status'),
   /** Page d'aperçu du site (V3), qui reçoit `?dashility-preview=<jeton>` ; null : pas d'aperçu. */
   previewUrl: text('preview_url'),
-  /** Édition visuelle (V5) activée : le site sait s'afficher en mode édition dans le dashboard. */
-  visualEdit: boolean('visual_edit').notNull().default(false),
   createdAt: createdAt(),
 })
 
@@ -134,8 +132,6 @@ export const contentTypes = pgTable(
     position: integer('position').notNull(),
     fields: jsonb('fields').$type<Field[]>().notNull(),
     /** Mise en avant (V3) : adresses des pages sur le site et champ de forçage ; null sinon. */
-    /** Adresses des pages d'une collection sur le site (V5), « /fr/projets/{slug} ». */
-    paths: jsonb('paths').$type<PagePaths>(),
     featuring: jsonb('featuring').$type<Featuring>(),
     createdAt: createdAt(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

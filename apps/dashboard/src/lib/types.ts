@@ -4,8 +4,6 @@ export interface SpaceSummary {
   siteUrl: string
   /** Page d'aperçu du site (V3) ; null : pas de prévisualisation. */
   previewUrl: string | null
-  /** Édition visuelle activée (V5). */
-  visualEdit: boolean
 }
 
 /** Réponse de `/auth/me`, de la connexion et de la consommation d'un lien. */

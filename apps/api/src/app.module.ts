@@ -31,7 +31,6 @@ import { ErrorFilter } from './error.filter.js'
 import { requireJson } from './require-json.middleware.js'
 import { SpaceController, SpacesController } from './spaces/spaces.controller.js'
 import { SpacesService } from './spaces/spaces.service.js'
-import { VisualController } from './public-api/visual.controller.js'
 
 @Module({
   imports: [
@@ -66,7 +65,6 @@ import { VisualController } from './public-api/visual.controller.js'
     EntriesController,
     TodoController,
     TrashController,
-    VisualController,
   ],
   providers: [
     AnalyticsService,

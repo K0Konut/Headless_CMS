@@ -9,7 +9,6 @@ const me = (slugs: string[]): Me => ({
     name: slug,
     siteUrl: `https://${slug}.fr`,
     previewUrl: null,
-    visualEdit: false,
   })),
 })
 
